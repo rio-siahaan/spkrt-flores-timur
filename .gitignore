@@ -1,0 +1,28 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build
+dist
+dev-dist
+coverage
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+
+# Data sensitif (aktifkan bila Excel berisi data pribadi)
+data/*.xlsx
+*.xlsx
+
+INSTRUKSI_SPKRT_PWA.md
+CLAUDE.md

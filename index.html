@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Pencarian kode komoditas, pencocokan massal, konversi satuan, dan data anggota SPKRT 2027 Kabupaten Flores Timur." />
+    <meta name="theme-color" content="#0f766e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>SPKRT 2027 · Flores Timur</title>
+    <script>
+      (function () {
+        try {
+          var tema = localStorage.getItem('spkrt-tema') || 'sistem';
+          var gelap =
+            tema === 'gelap' ||
+            (tema === 'sistem' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (gelap) document.documentElement.classList.add('dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', gelap ? '#0b1220' : '#0f766e');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Aplikasi ini memerlukan JavaScript untuk berjalan.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

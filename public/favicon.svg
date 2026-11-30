@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SPKRT Flores Timur">
+  <rect width="512" height="512" rx="112" fill="#0f766e"/>
+  <path d="M256 74c-72 0-130 58-130 130 0 94 130 234 130 234s130-140 130-234c0-72-58-130-130-130Z" fill="#f0fdfa"/>
+  <path d="M256 132c-48 0-86 38-86 86 0 62 86 154 86 154s86-92 86-154c0-48-38-86-86-86Z" fill="#0f766e"/>
+  <path d="m216 220 28 28 54-58" fill="none" stroke="#f0fdfa" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
