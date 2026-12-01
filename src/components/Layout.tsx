@@ -1,15 +1,18 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   ArrowLeftRight,
+  Bell,
   ClipboardList,
   Search,
   Settings,
+  Star,
   Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { cn } from '../lib/utils';
+import { belumDibaca } from '../lib/notifikasi';
 import { Spinner } from './StatusBadge';
 import { UpdateBanner } from './UpdateBanner';
 
@@ -20,8 +23,18 @@ const TABS = [
   { to: '/anggota', label: 'Anggota', icon: Users, end: false },
 ];
 
+function BadgeJumlah({ jumlah }: { jumlah: number }) {
+  if (jumlah <= 0) return null;
+  return (
+    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[9px] font-extrabold leading-none text-brand-950">
+      {jumlah > 99 ? '99+' : jumlah}
+    </span>
+  );
+}
+
 function Header() {
-  const { online, syncing, meta } = useApp();
+  const { online, syncing, meta, favorit } = useApp();
+  const unread = belumDibaca().length;
   return (
     <header className="safe-top sticky top-0 z-30 border-b border-brand-500/40 bg-white/95 backdrop-blur dark:border-brand-500/25 dark:bg-[#0a0a0a]/95">
       <div className="flex items-center gap-2 px-3 py-2.5">
@@ -54,6 +67,24 @@ function Header() {
             )}
           </div>
         </div>
+        <Link
+          to="/favorit"
+          className="btn-ghost relative min-h-touch min-w-touch rounded-full p-2"
+          aria-label={`Favorit, ${favorit.length} tersimpan`}
+          title="Favorit"
+        >
+          <Star className="h-5 w-5" />
+          <BadgeJumlah jumlah={favorit.length} />
+        </Link>
+        <Link
+          to="/notifikasi"
+          className="btn-ghost relative min-h-touch min-w-touch rounded-full p-2"
+          aria-label={`Notifikasi, ${unread} belum dibaca`}
+          title="Notifikasi"
+        >
+          <Bell className="h-5 w-5" />
+          <BadgeJumlah jumlah={unread} />
+        </Link>
         <Link
           to="/pengaturan"
           className="btn-ghost min-h-touch min-w-touch rounded-full p-2"
@@ -105,7 +136,8 @@ export function MainLayout() {
     <div className="app-shell relative">
       <UpdateBanner />
       <Header />
-      <main className="safe-bottom px-3 pb-6 pt-3">
+      {/* safe-bottom = padding 5.5rem agar konten tidak tertutup tab bawah. */}
+      <main className="safe-bottom px-3 pt-3">
         <Outlet />
       </main>
       <BottomNav />

@@ -25,9 +25,9 @@ export function parseAngka(input: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-export function formatTanggal(value: string | number | null | undefined): string {
+export function formatTanggal(value: string | number | Date | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
-  const date = typeof value === 'number' ? new Date(value) : new Date(value);
+  const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('id-ID', {
     day: '2-digit',

@@ -67,3 +67,15 @@ export interface AnggotaSummary {
   desaByKecamatan: Record<string, string[]>;
   totalSl: number;
 }
+
+/** Kualitas yang disimpan pengguna sebagai favorit (tersimpan lokal di IndexedDB). */
+export interface FavoritItem {
+  /** Kode lengkap 10 digit — kunci unik favorit. */
+  kode10: string;
+  kuaKode: string;
+  kuaNama: string;
+  /** Nama komoditas atau jalur untuk konteks tampilan. */
+  komoditas: string;
+  /** Waktu disimpan (epoch ms). */
+  ditambahkan: number;
+}

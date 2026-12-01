@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { MasterJSON } from './master/types';
 import type {
   AnggotaRow,
+  FavoritItem,
   Konversi,
   LocalMeta,
   MyProposal,
@@ -12,7 +13,7 @@ import type {
 import { DEFAULT_SETTINGS } from './anggota';
 
 const DB_NAME = 'spkrt-pwa';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 interface SpkrtDB extends DBSchema {
   meta: { key: string; value: LocalMeta };
@@ -23,6 +24,7 @@ interface SpkrtDB extends DBSchema {
   outbox: { key: string; value: OutboxItem };
   myProposals: { key: string; value: MyProposal };
   settings: { key: string; value: Settings };
+  favorit: { key: string; value: FavoritItem };
 }
 
 let dbPromise: Promise<IDBPDatabase<SpkrtDB>> | null = null;
@@ -39,6 +41,7 @@ export function getDB(): Promise<IDBPDatabase<SpkrtDB>> {
         if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox');
         if (!db.objectStoreNames.contains('myProposals')) db.createObjectStore('myProposals');
         if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings');
+        if (!db.objectStoreNames.contains('favorit')) db.createObjectStore('favorit');
       },
     });
   }
@@ -72,6 +75,22 @@ export async function getSettings(): Promise<Settings> {
 export async function putSettings(settings: Settings): Promise<void> {
   const db = await getDB();
   await db.put('settings', settings, 'app');
+}
+
+export async function getFavorit(): Promise<FavoritItem[]> {
+  const db = await getDB();
+  const all = await db.getAll('favorit');
+  return all.sort((a, b) => b.ditambahkan - a.ditambahkan);
+}
+
+export async function putFavorit(item: FavoritItem): Promise<void> {
+  const db = await getDB();
+  await db.put('favorit', item, item.kode10);
+}
+
+export async function deleteFavorit(kode10: string): Promise<void> {
+  const db = await getDB();
+  await db.delete('favorit', kode10);
 }
 
 export async function getMaster(): Promise<MasterJSON | undefined> {

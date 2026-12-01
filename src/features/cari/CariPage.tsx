@@ -10,6 +10,8 @@ import {
   Package,
   Search,
   Sparkles,
+  Star,
+  Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatKodeLengkap } from '../../lib/master/code';
@@ -167,6 +169,41 @@ function KodeChip({ code }: { code: string }) {
   );
 }
 
+/** Baris ringkasan jumlah data di tampilan depan. */
+function StatRow({
+  komoditas,
+  kualitas,
+  anggota,
+}: {
+  komoditas: number;
+  kualitas: number;
+  anggota: number;
+}) {
+  const items = [
+    { icon: Package, label: 'Komoditas', value: komoditas },
+    { icon: Sparkles, label: 'Kualitas', value: kualitas },
+    { icon: Users, label: 'Anggota', value: anggota },
+  ];
+  return (
+    <div className="grid grid-cols-3 gap-2" aria-label="Ringkasan jumlah data">
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <div key={item.label} className="card flex flex-col items-center gap-0.5 px-2 py-2.5">
+            <Icon className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+            <span className="text-base font-extrabold leading-none">
+              {item.value.toLocaleString('id-ID')}
+            </span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {item.label}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function ListCard({
   code,
   name,
@@ -242,6 +279,8 @@ function QualityCard({
   salinLengkap: boolean;
 }) {
   const { copy, copiedKey } = useCopy();
+  const { favorit, toggleFavorit } = useApp();
+  const disimpan = favorit.some((item) => item.kode10 === kode10);
   const copied = copiedKey === kode10;
   const primary = salinLengkap ? kode10 : kuaKode;
   const secondary = salinLengkap ? kuaKode : kode10;
@@ -252,6 +291,10 @@ function QualityCard({
   const handleSecondary = (event: React.MouseEvent) => {
     event.stopPropagation();
     void copy(secondary, `${kode10}-alt`);
+  };
+  const handleFavorit = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    void toggleFavorit({ kode10, kuaKode, kuaNama, komoditas: commodityName });
   };
 
   return (
@@ -287,6 +330,23 @@ function QualityCard({
           title={salinLengkap ? 'Salin kode kualitas 3 digit' : 'Salin kode lengkap 10 digit'}
         >
           <ClipboardCopy className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={handleFavorit}
+          className="btn-ghost min-h-touch min-w-touch shrink-0 rounded-lg p-2"
+          aria-label={disimpan ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+          aria-pressed={disimpan}
+          title={disimpan ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+        >
+          <Star
+            className={cn(
+              'h-4 w-4',
+              disimpan
+                ? 'fill-brand-500 text-brand-600 dark:fill-brand-400 dark:text-brand-400'
+                : 'text-slate-400',
+            )}
+          />
         </button>
       </div>
 
@@ -493,11 +553,19 @@ function SearchResults({
 }
 
 export default function CariPage() {
-  const { master, settings } = useApp();
+  const { master, settings, anggota } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filter, setFilter] = useState('');
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchIndex, setSearchIndex] = useState<SearchEntry[] | null>(null);
+
+  // Ringkasan jumlah data untuk tampilan depan (akar).
+  const jumlah = useMemo(() => {
+    if (!master) return { komoditas: 0, kualitas: 0, anggota: 0 };
+    let kualitas = 0;
+    for (const kom of master.komoditas) kualitas += kom.q.length;
+    return { komoditas: master.komoditas.length, kualitas, anggota: anggota.length };
+  }, [master, anggota]);
 
   const kel = searchParams.get('kel') ?? '';
   const sub = searchParams.get('sub') ?? '';
@@ -783,6 +851,11 @@ export default function CariPage() {
         onChange={setGlobalQuery}
         placeholder="Cari komoditas, kualitas, atau kode…"
       />
+
+      {/* Ringkasan jumlah komoditas/kualitas/anggota — hanya di tampilan depan. */}
+      {!searching && !currentLevel && (
+        <StatRow komoditas={jumlah.komoditas} kualitas={jumlah.kualitas} anggota={jumlah.anggota} />
+      )}
 
       {searching ? (
         <div className="space-y-2">

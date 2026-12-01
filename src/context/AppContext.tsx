@@ -10,23 +10,28 @@ import {
 } from 'react';
 import {
   clearDataCache,
+  deleteFavorit,
   ensureSeedMaster,
   getAnggota,
+  getFavorit,
   getKonversi,
   getMaster,
   getMeta,
   getSatuan,
   getSettings,
+  putFavorit,
   putMeta,
   putSettings,
 } from '../lib/db';
 import { flushOutbox, refreshProposalStatuses } from '../lib/outbox';
 import { syncAll } from '../lib/sync';
 import { applyTheme } from '../lib/theme';
+import { tampilkanPengingatHarian } from '../lib/notifikasi';
 import { supabaseConfigured } from '../lib/supabase';
 import type { MasterJSON } from '../lib/master/types';
 import type {
   AnggotaRow,
+  FavoritItem,
   Konversi,
   LocalMeta,
   SatuanStandar,
@@ -48,6 +53,7 @@ interface AppState {
   satuan: SatuanStandar[];
   settings: Settings;
   meta: LocalMeta;
+  favorit: FavoritItem[];
 }
 
 interface AppContextValue extends AppState {
@@ -59,6 +65,8 @@ interface AppContextValue extends AppState {
   syncNow: (manual?: boolean) => Promise<void>;
   clearAndRedownload: () => Promise<void>;
   promptInstall: () => Promise<boolean>;
+  /** Simpan/hapus favorit; mengembalikan status baru (true = tersimpan). */
+  toggleFavorit: (item: Omit<FavoritItem, 'ditambahkan'>) => Promise<boolean>;
 }
 
 const INITIAL_META: LocalMeta = {
@@ -81,6 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     satuan: [],
     settings: DEFAULT_SETTINGS,
     meta: INITIAL_META,
+    favorit: [],
   });
   const [online, setOnline] = useState(
     typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -92,13 +101,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   toastRef.current = showToast;
 
   const refreshLocal = useCallback(async () => {
-    const [master, anggota, konversi, satuan, settings, meta] = await Promise.all([
+    const [master, anggota, konversi, satuan, settings, meta, favorit] = await Promise.all([
       getMaster(),
       getAnggota(),
       getKonversi(),
       getSatuan(),
       getSettings(),
       getMeta(),
+      getFavorit(),
     ]);
     setState({
       ready: true,
@@ -108,8 +118,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       satuan,
       settings,
       meta,
+      favorit,
     });
     applyTheme(settings.tema);
+  }, []);
+
+  const toggleFavorit = useCallback(async (item: Omit<FavoritItem, 'ditambahkan'>) => {
+    const daftar = await getFavorit();
+    const ada = daftar.some((entry) => entry.kode10 === item.kode10);
+    if (ada) {
+      await deleteFavorit(item.kode10);
+    } else {
+      await putFavorit({ ...item, ditambahkan: Date.now() });
+    }
+    const favorit = await getFavorit();
+    setState((prev) => ({ ...prev, favorit }));
+    return !ada;
   }, []);
 
   const syncNow = useCallback(
@@ -202,6 +226,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
         navigator.storage.persist().catch(() => undefined);
       }
+      // Pengingat jadwal (mis. tanggal 1 & 15) sebagai notifikasi browser bila diizinkan.
+      try {
+        tampilkanPengingatHarian();
+      } catch {
+        // abaikan — notifikasi hanya pelengkap
+      }
       if (navigator.onLine) void syncNow(false);
     })();
 
@@ -263,6 +293,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       syncNow,
       clearAndRedownload,
       promptInstall,
+      toggleFavorit,
     }),
     [
       state,
@@ -274,6 +305,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       syncNow,
       clearAndRedownload,
       promptInstall,
+      toggleFavorit,
     ],
   );
 

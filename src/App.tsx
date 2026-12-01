@@ -9,6 +9,8 @@ import KonversiPage from './features/konversi/KonversiPage';
 import UsulanSayaPage from './features/konversi/UsulanSayaPage';
 import AnggotaPage from './features/anggota/AnggotaPage';
 import PengaturanPage from './features/pengaturan/PengaturanPage';
+import FavoritPage from './features/favorit/FavoritPage';
+import NotifikasiPage from './features/notifikasi/NotifikasiPage';
 
 const AdminApp = lazy(() => import('./features/admin/AdminApp'));
 
@@ -61,6 +63,8 @@ export default function App() {
           <Route path="/konversi/usulan-saya" element={<UsulanSayaPage />} />
           <Route path="/anggota" element={<AnggotaPage />} />
           <Route path="/pengaturan" element={<PengaturanPage />} />
+          <Route path="/favorit" element={<FavoritPage />} />
+          <Route path="/notifikasi" element={<NotifikasiPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/admin/*" element={<AdminApp />} />
