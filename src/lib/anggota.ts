@@ -143,26 +143,26 @@ export function parseAnggotaWorkbook(workbook: any): AnggotaParseResult {
       continue;
     }
 
-    let hpPeng = '';
+    let hpPeng: string | null = null;
     if (hpp) {
       const norm = normalizePhone(hpp);
-      hpPeng = norm.value;
+      hpPeng = norm.value || null;
       if (!norm.ok) {
         invalidPhones.push({ row: r, nama: nap || '(tanpa nama)', nomor: hpp, alasan: norm.reason ?? 'Tidak valid.' });
       }
     } else if (nap) {
-      warnings.push(`Baris ${r}: pengawas "${nap}" tidak memiliki nomor HP.`);
+      warnings.push(`Baris ${r}: pengawas "${nap}" tidak memiliki nomor HP (boleh dikosongkan).`);
     }
 
-    let hpPet = '';
+    let hpPet: string | null = null;
     if (hpt) {
       const norm = normalizePhone(hpt);
-      hpPet = norm.value;
+      hpPet = norm.value || null;
       if (!norm.ok) {
         invalidPhones.push({ row: r, nama: npt || '(tanpa nama)', nomor: hpt, alasan: norm.reason ?? 'Tidak valid.' });
       }
     } else if (npt) {
-      warnings.push(`Baris ${r}: petugas "${npt}" tidak memiliki nomor HP.`);
+      warnings.push(`Baris ${r}: petugas "${npt}" tidak memiliki nomor HP (boleh dikosongkan).`);
     }
 
     rows.push([kec, des, s, nap, hpPeng, npt, hpPet]);
@@ -246,6 +246,6 @@ export const DEFAULT_SETTINGS: Settings = {
   tema: 'sistem',
   kecamatan: '',
   desa: '',
-  salin: 'kualitas',
+  salin: 'lengkap',
   namaPengusul: '',
 };

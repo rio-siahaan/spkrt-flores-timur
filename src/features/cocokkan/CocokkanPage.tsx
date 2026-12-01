@@ -16,6 +16,7 @@ import { useMatcher } from '../../lib/match/useMatcher';
 import type { MatchCandidate, MatchResult } from '../../lib/match/engine';
 import type { MatchStatus } from '../../lib/match/config';
 import { formatKodeLengkap } from '../../lib/master/code';
+import { buildJalurKomoditas } from '../../lib/master/path';
 import { statusLabel } from '../../lib/format';
 import { exportPencocokanXlsx } from '../../lib/exportExcel';
 import { copyText } from '../../lib/clipboard';
@@ -29,10 +30,12 @@ const CONTOH = 'beras 118 super, gula pasir. minyak goreng\nkaos zara; seng 2.5 
 
 function RecommendationRow({
   candidate,
+  jalur,
   selected,
   onSelect,
 }: {
   candidate: MatchCandidate;
+  jalur: string;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -54,6 +57,11 @@ function RecommendationRow({
         <span className="block text-[11px] leading-snug text-slate-500 dark:text-slate-400">
           {candidate.komNama}
         </span>
+        {jalur && (
+          <span className="mt-0.5 block truncate text-[10px] leading-snug text-slate-400 dark:text-slate-500">
+            {jalur}
+          </span>
+        )}
       </span>
       <span className="shrink-0 text-right">
         <span className="mono block text-sm font-bold">{candidate.kuaKode}</span>
@@ -70,18 +78,21 @@ function ResultCard({
   result,
   selected,
   salinLengkap,
+  jalurMap,
   onSelect,
 }: {
   index: number;
   result: MatchResult;
   selected: MatchCandidate | null;
   salinLengkap: boolean;
+  jalurMap: Map<string, string>;
   onSelect: (candidate: MatchCandidate) => void;
 }) {
   const { copy, copiedKey } = useCopy();
   const [open, setOpen] = useState(false);
   const primary = selected ? (salinLengkap ? selected.full : selected.kuaKode) : '';
   const copied = copiedKey === selected?.full;
+  const jalur = selected ? (jalurMap.get(selected.komKode) ?? '') : '';
 
   const handleCopy = () => {
     if (selected) void copy(primary, selected.full);
@@ -110,20 +121,31 @@ function ResultCard({
             aria-label={`Salin kode ${primary}`}
           >
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-bold leading-snug">{selected.kuaNama}</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{selected.komNama}</div>
-              <div className="mono mt-1 text-xs font-semibold text-brand-700 dark:text-brand-300">
-                {formatKodeLengkap(selected.full)}
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold leading-snug">{selected.kuaNama}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {selected.komNama}
+                  </div>
+                  {jalur && (
+                    <div className="mt-0.5 truncate text-[10px] leading-snug text-slate-400 dark:text-slate-500">
+                      {jalur}
+                    </div>
+                  )}
+                </div>
+                <span className="mono shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-sm font-bold dark:bg-slate-800">
+                  {selected.kuaKode}
+                </span>
               </div>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <span className="mono rounded-lg bg-slate-100 px-2 py-1 text-sm font-bold dark:bg-slate-800">
-                {selected.kuaKode}
-              </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                <ClipboardCopy className="h-3 w-3" />
-                {copied ? 'Tersalin' : 'Salin'}
-              </span>
+              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-brand-50 px-2 py-1 dark:bg-brand-900/25">
+                <span className="mono select-all text-sm font-extrabold tracking-tight text-brand-900 dark:text-brand-100">
+                  {formatKodeLengkap(selected.full)}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  <ClipboardCopy className="h-3 w-3" />
+                  {copied ? 'Tersalin' : 'Salin'}
+                </span>
+              </div>
             </div>
           </button>
         ) : (
@@ -153,6 +175,7 @@ function ResultCard({
                   <RecommendationRow
                     key={candidate.full}
                     candidate={candidate}
+                    jalur={jalurMap.get(candidate.komKode) ?? ''}
                     selected={candidate.full === selected?.full}
                     onSelect={() => {
                       onSelect(candidate);
@@ -186,6 +209,8 @@ export default function CocokkanPage() {
   const [overrides, setOverrides] = useState<Record<number, MatchCandidate>>({});
 
   const parsed = useMemo(() => splitItems(input), [input]);
+
+  const jalurMap = useMemo(() => buildJalurKomoditas(master), [master]);
 
   const counts = useMemo(() => {
     const base = { cocok: 0, 'perlu-dicek': 0, 'tidak-cocok': 0 };
@@ -242,6 +267,7 @@ export default function CocokkanPage() {
         input: result.input,
         status: statusLabel(result.status),
         namaKomoditas: selected?.komNama ?? '',
+        jalurKomoditas: selected ? (jalurMap.get(selected.komKode) ?? '') : '',
         namaKualitas: selected?.kuaNama ?? '',
         kodeKualitas: selected?.kuaKode ?? '',
         kodeLengkap: selected?.full ?? '',
@@ -268,6 +294,7 @@ export default function CocokkanPage() {
       'Input',
       'Status',
       'Nama Komoditas',
+      'Jalur Komoditas',
       'Nama Kualitas',
       'Kode Kualitas',
       'Kode Lengkap',
@@ -281,6 +308,7 @@ export default function CocokkanPage() {
           result.input,
           statusLabel(result.status),
           selected?.komNama ?? '',
+          selected ? (jalurMap.get(selected.komKode) ?? '') : '',
           selected?.kuaNama ?? '',
           selected?.kuaKode ?? '',
           selected?.full ?? '',
@@ -419,6 +447,7 @@ export default function CocokkanPage() {
                   result={result}
                   selected={selectedFor(index, result)}
                   salinLengkap={settings.salin === 'lengkap'}
+                  jalurMap={jalurMap}
                   onSelect={(candidate) =>
                     setOverrides((current) => ({ ...current, [index]: candidate }))
                   }

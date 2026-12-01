@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { errorMessage } from '../../lib/errorMessage';
 import { putSatuanList } from '../../lib/db';
 import { formatAngka, parseAngka } from '../../lib/format';
 import { requireSupabase } from '../../lib/supabase';
@@ -39,7 +40,7 @@ export function AdminSatuan() {
       setItems(rows);
       await putSatuanList(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat satuan standar.');
+      setError(errorMessage(err, 'Gagal memuat satuan standar.'));
     } finally {
       setLoading(false);
     }
@@ -100,7 +101,7 @@ export function AdminSatuan() {
       setUrutan('0');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan satuan.');
+      setError(errorMessage(err, 'Gagal menyimpan satuan.'));
     } finally {
       setSaving(false);
     }
@@ -119,7 +120,7 @@ export function AdminSatuan() {
       showToast('Satuan dihapus.', 'success');
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menghapus satuan.', 'error');
+      showToast(errorMessage(err, 'Gagal menghapus satuan.'), 'error');
     }
   };
 
@@ -292,7 +293,7 @@ function EditSatuanForm({
       showToast('Satuan diperbarui.', 'success');
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memperbarui satuan.');
+      setError(errorMessage(err, 'Gagal memperbarui satuan.'));
     } finally {
       setSaving(false);
     }

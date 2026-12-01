@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { errorMessage } from '../../lib/errorMessage';
 import { buildAnggotaIndex } from '../../lib/anggota';
 import { formatAngka, formatTanggal, parseAngka } from '../../lib/format';
 import { wilayahLabel } from '../../lib/convert';
@@ -112,7 +113,7 @@ function TambahKonversiForm({
       setCatatan('');
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menambah konversi.');
+      setError(errorMessage(err, 'Gagal menambah konversi.'));
     } finally {
       setSaving(false);
     }
@@ -279,7 +280,7 @@ function EditKonversiForm({
       showToast('Konversi diperbarui.', 'success');
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memperbarui konversi.');
+      setError(errorMessage(err, 'Gagal memperbarui konversi.'));
     } finally {
       setSaving(false);
     }
@@ -383,7 +384,7 @@ export function AdminKonversi() {
     try {
       setItems(await fetchAllKonversi());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat konversi.');
+      setError(errorMessage(err, 'Gagal memuat konversi.'));
     } finally {
       setLoading(false);
     }
@@ -440,7 +441,7 @@ export function AdminKonversi() {
       );
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal memperbarui status.', 'error');
+      showToast(errorMessage(err, 'Gagal memperbarui status.'), 'error');
     }
   };
 
@@ -461,7 +462,7 @@ export function AdminKonversi() {
       showToast('Konversi dihapus.', 'success');
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menghapus konversi.', 'error');
+      showToast(errorMessage(err, 'Gagal menghapus konversi.'), 'error');
     }
   };
 

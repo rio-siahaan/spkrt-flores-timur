@@ -13,8 +13,8 @@ dari IndexedDB, antarmuka berbahasa Indonesia, dan layout mobile-first 360 px.
 
 | Fitur | Keterangan |
 |---|---|
-| **Cari Kode** | Telusuri hierarki kelompok → subkelompok → kelas → komoditas → kualitas. Ketuk kartu untuk menyalin kode kualitas (3 digit) atau kode lengkap (10 digit). |
-| **Cocokkan Massal** | Tempel hingga 300 nama, pisahkan dengan baris baru/koma/titik koma/titik. Hasil berstatus **Cocok**, **Perlu dicek**, atau **Tidak cocok**, lengkap dengan rekomendasi. Bisa disalin ke Excel atau diunduh sebagai `.xlsx`. |
+| **Cari Kode** | Kotak cari global sampai tingkat kualitas (menampilkan jalur kelompok → subkelompok → kelas → komoditas), atau telusuri hierarki dengan panah kembali. Ketuk kartu untuk menyalin kode lengkap 10 digit (bawaan) atau kode kualitas 3 digit. |
+| **Cocokkan Massal** | Tempel hingga 300 nama, pisahkan dengan baris baru/koma/titik koma/titik. Hasil berstatus **Cocok**, **Perlu dicek**, atau **Tidak cocok**, lengkap dengan rekomendasi dan jalur komoditas. Bisa disalin ke Excel atau diunduh sebagai `.xlsx`. |
 | **Konversi** | Kalkulator satuan standar + kartu konversi yang disetujui admin. Petugas dapat mengusulkan konversi baru; usulan disimpan di outbox saat offline. |
 | **Anggota** | Cari pengawas/petugas berdasarkan kecamatan, desa, atau SLS/RT, lalu hubungi lewat WhatsApp. |
 | **Pengaturan** | Tema terang/gelap/sistem, preferensi salin kode, info versi data, sinkronisasi manual, pasang PWA, dan hapus cache. |
@@ -120,7 +120,7 @@ Skema membuat:
 - fungsi `is_admin()`, `bump_version()`, `status_usulan(ids)`
 - RLS: publik hanya bisa membaca data yang disetujui; petugas hanya bisa
   menambah usulan berstatus `menunggu`
-- bucket Storage `data` (baca publik, tulis hanya admin)
+- bucket Storage `data` (baca publik, tulis & daftar file hanya admin)
 - satuan standar awal (massa, volume, panjang, luas, jumlah)
 
 ### 2. Buat akun admin
@@ -249,9 +249,14 @@ vercel.json                 Konfigurasi deploy
 
 ## Ikon & branding
 
-Ikon saat ini adalah placeholder teal bertema pin lokasi. Ganti
-`public/favicon.svg`, lalu jalankan `npm run icons` untuk menghasilkan ulang
-`icon-192.png`, `icon-512.png`, `maskable-512.png`, dan `apple-touch-icon.png`.
+Logo aplikasi ada di `public/logo.webp` (emas di atas hitam). Semua ikon
+diturunkan dari file itu: jalankan `npm run icons` untuk menghasilkan ulang
+`icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png`,
+`favicon-32.png`, dan `public/favicon.svg`.
+
+Palet tema mengikuti logo: emas `#E7A008` (tombol utama, aksen), hitam
+`#0A0A0A` (mode gelap, ikon), dan putih (mode terang). Ubah skala warna di
+`tailwind.config.js` (`brand`) bila perlu.
 
 ---
 

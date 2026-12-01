@@ -5,6 +5,7 @@ interface ExportRow {
   input: string;
   status: string;
   namaKomoditas: string;
+  jalurKomoditas: string;
   namaKualitas: string;
   kodeKualitas: string;
   kodeLengkap: string;
@@ -25,7 +26,7 @@ function setTextCell(row: any, index: number, value: string): void {
 function styleHeader(row: any): void {
   row.font = { bold: true };
   row.eachCell((cell: any) => {
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFCCFBF1' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDF8EC' } };
     cell.alignment = { vertical: 'middle', wrapText: true };
   });
 }
@@ -42,6 +43,7 @@ export async function exportPencocokanXlsx(rows: ExportRow[], filename: string):
     { header: 'Input', key: 'input', width: 28 },
     { header: 'Status', key: 'status', width: 14 },
     { header: 'Nama Komoditas', key: 'komoditas', width: 34 },
+    { header: 'Jalur Komoditas', key: 'jalur', width: 40 },
     { header: 'Nama Kualitas', key: 'kualitas', width: 28 },
     { header: 'Kode Kualitas', key: 'kodeKualitas', width: 14 },
     { header: 'Kode Lengkap', key: 'kodeLengkap', width: 18 },
@@ -55,14 +57,15 @@ export async function exportPencocokanXlsx(rows: ExportRow[], filename: string):
       input: item.input,
       status: item.status,
       komoditas: item.namaKomoditas,
+      jalur: item.jalurKomoditas,
       kualitas: item.namaKualitas,
       kodeKualitas: item.kodeKualitas,
       kodeLengkap: item.kodeLengkap,
       rekomendasi: item.rekomendasi,
     });
     // Kode ditulis sebagai teks agar nol di depan tidak hilang.
-    setTextCell(row, 6, item.kodeKualitas);
-    setTextCell(row, 7, item.kodeLengkap);
+    setTextCell(row, 7, item.kodeKualitas);
+    setTextCell(row, 8, item.kodeLengkap);
     row.alignment = { vertical: 'top', wrapText: true };
     if (index % 2 === 1) {
       row.eachCell((cell: any) => {

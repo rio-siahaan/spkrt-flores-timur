@@ -23,8 +23,15 @@ const TABS = [
 function Header() {
   const { online, syncing, meta } = useApp();
   return (
-    <header className="safe-top sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+    <header className="safe-top sticky top-0 z-30 border-b border-brand-500/40 bg-white/95 backdrop-blur dark:border-brand-500/25 dark:bg-[#0a0a0a]/95">
       <div className="flex items-center gap-2 px-3 py-2.5">
+        <img
+          src="/logo.webp"
+          alt="Logo SPKRT"
+          width={36}
+          height={36}
+          className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm"
+        />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-bold leading-tight sm:text-base">
             SPKRT 2027 · Flores Timur
@@ -63,7 +70,7 @@ function Header() {
 function BottomNav() {
   return (
     <nav
-      className="fixed bottom-0 left-1/2 z-40 w-full max-w-3xl -translate-x-1/2 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95"
+      className="fixed bottom-0 left-1/2 z-40 w-full max-w-3xl -translate-x-1/2 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-[#262626] dark:bg-[#0a0a0a]/95"
       aria-label="Navigasi utama"
     >
       <div className="grid grid-cols-4">

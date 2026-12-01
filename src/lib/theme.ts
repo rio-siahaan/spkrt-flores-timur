@@ -9,7 +9,7 @@ export function applyTheme(tema: Tema): void {
 
   document.documentElement.classList.toggle('dark', gelap);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', gelap ? '#0b1220' : '#0f766e');
+  if (meta) meta.setAttribute('content', gelap ? '#0a0a0a' : '#e7a008');
   try {
     localStorage.setItem('spkrt-tema', tema);
   } catch {

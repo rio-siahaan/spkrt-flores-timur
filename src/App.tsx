@@ -15,9 +15,13 @@ const AdminApp = lazy(() => import('./features/admin/AdminApp'));
 function LoadingScreen() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-700 text-xl font-black text-white shadow-lg">
-        S
-      </div>
+      <img
+        src="/logo.webp"
+        alt="Logo SPKRT"
+        width={64}
+        height={64}
+        className="h-16 w-16 rounded-2xl object-cover shadow-lg"
+      />
       <div>
         <p className="text-sm font-bold">SPKRT 2027 · Flores Timur</p>
         <p className="mt-0.5 flex items-center justify-center gap-1 text-xs text-slate-500 dark:text-slate-400">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { errorMessage } from '../../lib/errorMessage';
 import { getMeta, putAnggota, putMeta } from '../../lib/db';
 import { downloadTemplateAnggota } from '../../lib/exportExcel';
 import { parseAnggotaArrayBuffer, type AnggotaParseResult } from '../../lib/anggota';
@@ -40,7 +41,7 @@ export function AdminAnggota() {
       setResult(parsed);
       showToast('File anggota berhasil dibaca.', 'success');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal membaca file Excel.');
+      setError(errorMessage(err, 'Gagal membaca file Excel.'));
     } finally {
       setParsing(false);
     }
@@ -49,7 +50,11 @@ export function AdminAnggota() {
   const handlePublish = async () => {
     if (!result) return;
     if (result.report.errors.length) {
-      showToast('Perbaiki error terlebih dahulu.', 'error');
+      const contoh = result.report.errors.slice(0, 3).join(' · ');
+      showToast(
+        `${result.report.errors.length} baris belum valid — perbaiki dulu. ${contoh}`,
+        'error',
+      );
       return;
     }
     setPublishing(true);
@@ -67,7 +72,7 @@ export function AdminAnggota() {
       setRemote({ value: versi, updated_at: new Date().toISOString() });
       showToast('Data anggota baru diterbitkan.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menerbitkan anggota.', 'error');
+      showToast(errorMessage(err, 'Gagal menerbitkan anggota.'), 'error');
     } finally {
       setPublishing(false);
     }
@@ -181,7 +186,9 @@ export function AdminAnggota() {
             {publishing ? 'Menerbitkan…' : `Terbitkan ${result.rows.length} baris`}
           </button>
           <p className="mt-1 text-[10px] text-slate-400">
-            Menyimpan 3 versi terakhir. Data berisi nama dan nomor telepon pada bucket publik.
+            Menyimpan 3 versi terakhir. Nomor HP boleh dikosongkan (tersimpan kosong/null) dan bisa
+            diisi kemudian dengan mengunggah file terbaru. Data berisi nama serta nomor telepon pada
+            bucket publik.
           </p>
         </AdminSection>
       )}

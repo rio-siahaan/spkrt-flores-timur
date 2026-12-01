@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { errorMessage } from '../../lib/errorMessage';
 import { getMeta, putMaster, putMeta } from '../../lib/db';
 import { downloadTemplateMaster } from '../../lib/exportExcel';
 import {
@@ -61,7 +62,7 @@ export function AdminMaster() {
       setResult(parsed);
       showToast('File berhasil dibaca.', 'success');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal membaca file Excel.');
+      setError(errorMessage(err, 'Gagal membaca file Excel.'));
     } finally {
       setParsing(false);
     }
@@ -88,7 +89,7 @@ export function AdminMaster() {
       setRemote({ value: versi, updated_at: new Date().toISOString() });
       showToast('Master baru diterbitkan.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menerbitkan master.', 'error');
+      showToast(errorMessage(err, 'Gagal menerbitkan master.'), 'error');
     } finally {
       setPublishing(false);
     }

@@ -28,8 +28,9 @@ export interface SatuanStandar {
   urutan: number;
 }
 
-/** [Kecamatan, Desa, SLS/RT, Nama Pengawas, HP Pengawas, Nama Petugas, HP Petugas] */
-export type AnggotaRow = [string, string, string, string, string, string, string];
+/** [Kecamatan, Desa, SLS/RT, Nama Pengawas, HP Pengawas, Nama Petugas, HP Petugas]
+ *  HP pengawas/petugas boleh `null` (belum diisi, bisa ditambahkan kemudian). */
+export type AnggotaRow = [string, string, string, string, string | null, string, string | null];
 
 export interface Settings {
   tema: Tema;

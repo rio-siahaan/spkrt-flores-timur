@@ -236,7 +236,7 @@ export default function PengaturanPage() {
             )}
           >
             <span className="block font-bold">Kode kualitas</span>
-            <span className="block text-[10px]">3 digit (default)</span>
+            <span className="block text-[10px]">3 digit</span>
           </button>
           <button
             type="button"
@@ -249,7 +249,7 @@ export default function PengaturanPage() {
             )}
           >
             <span className="block font-bold">Kode lengkap</span>
-            <span className="block text-[10px]">10 digit</span>
+            <span className="block text-[10px]">10 digit (default)</span>
           </button>
         </div>
       </Section>

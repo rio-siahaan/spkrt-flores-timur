@@ -19,9 +19,12 @@
 create extension if not exists pgcrypto;
 
 -- ===== Admin =====
+-- Tabel ini hanya penanda hak akses: satu baris per akun admin.
+-- Email & kata sandi TIDAK disimpan di sini; ditangani Supabase Auth.
+-- Setelah membuat akun di Authentication → Users, daftarkan UUID-nya:
+--   insert into public.admin_users (user_id) values ('<uuid-akun-admin>');
 create table if not exists public.admin_users (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  dibuat_pada timestamptz not null default now()
+  user_id uuid primary key references auth.users (id) on delete cascade
 );
 
 create or replace function public.is_admin()
@@ -234,6 +237,11 @@ values ('data', 'data', true, 52428800)
 on conflict (id) do update
   set public = excluded.public,
       file_size_limit = excluded.file_size_limit;
+
+drop policy if exists data_admin_select on storage.objects;
+create policy data_admin_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'data' and public.is_admin());
 
 drop policy if exists data_admin_insert on storage.objects;
 create policy data_admin_insert on storage.objects

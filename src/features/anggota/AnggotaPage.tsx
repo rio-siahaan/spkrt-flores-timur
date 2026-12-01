@@ -20,7 +20,7 @@ function validWa(nomor: string): boolean {
   return /^62\d{9,13}$/.test(nomor);
 }
 
-function WaLink({ nomor, nama, online }: { nomor: string; nama: string; online: boolean }) {
+function WaLink({ nomor, nama, online }: { nomor: string | null; nama: string; online: boolean }) {
   if (!nomor) return null;
   if (!validWa(nomor)) {
     return (
@@ -52,7 +52,7 @@ function PersonBlock({
 }: {
   role: string;
   nama: string;
-  nomor: string;
+  nomor: string | null;
   online: boolean;
   icon: typeof UserCheck;
 }) {
@@ -139,7 +139,7 @@ export default function AnggotaPage() {
   const groups = useMemo(() => {
     const map = new Map<
       string,
-      { nama: string; nomor: string; rows: AnggotaRow[] }
+      { nama: string; nomor: string | null; rows: AnggotaRow[] }
     >();
     for (const row of filtered) {
       const nama = row[3] || '(tanpa pengawas)';
