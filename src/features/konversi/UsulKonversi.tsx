@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Send } from 'lucide-react';
+import { AlertTriangle, PlugZap, Send } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { buildAnggotaIndex } from '../../lib/anggota';
 import { findDuplicateKonversi, wilayahLabel } from '../../lib/convert';
 import { formatAngka, parseAngka } from '../../lib/format';
 import { enqueueProposal } from '../../lib/outbox';
+import { errorMessage } from '../../lib/errorMessage';
+import { supabaseConfigured } from '../../lib/supabase';
+import { ujiKoneksiSupabase, type HasilUji } from '../../lib/supabaseDiagnosa';
 import type { Komoditas } from '../../lib/master/types';
 import { useToast } from '../../components/Toast';
 import { CommodityPicker } from './CommodityPicker';
 
 export function UsulKonversi() {
-  const { master, anggota, konversi, settings, saveSettings } = useApp();
+  const { master, anggota, konversi, settings, saveSettings, online } = useApp();
   const { showToast } = useToast();
 
   const [komoditas, setKomoditas] = useState<Komoditas | null>(null);
@@ -26,6 +29,17 @@ export function UsulKonversi() {
   const [pengusul, setPengusul] = useState(settings.namaPengusul);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uji, setUji] = useState<HasilUji | null>(null);
+  const [menguji, setMenguji] = useState(false);
+
+  const handleUjiKoneksi = async () => {
+    setMenguji(true);
+    try {
+      setUji(await ujiKoneksiSupabase());
+    } finally {
+      setMenguji(false);
+    }
+  };
 
   useEffect(() => {
     if (!pengusul && settings.namaPengusul) setPengusul(settings.namaPengusul);
@@ -105,14 +119,23 @@ export function UsulKonversi() {
       if (result.error) {
         showToast(`Usulan gagal dikirim: ${result.error}`, 'error');
       } else if (result.queued) {
-        showToast('Usulan tersimpan. Akan dikirim saat online.', 'success');
+        showToast(
+          supabaseConfigured
+            ? 'Usulan tersimpan. Akan dikirim saat online.'
+            : 'Usulan tersimpan di perangkat, tetapi Supabase belum dikonfigurasi — tidak akan terkirim sampai VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY diisi lalu build ulang.',
+          supabaseConfigured ? 'success' : 'info',
+        );
       } else {
         showToast('Usulan terkirim dan menunggu persetujuan admin.', 'success');
       }
       setNilai('');
       setCatatan('');
-    } catch {
-      setError('Usulan gagal disimpan. Coba lagi.');
+    } catch (err) {
+      // Kegagalan lokal (IndexedDB dsb.) tidak tercatat di Supabase/Vercel —
+      // tampilkan penyebab sebenarnya, jangan pesan generik.
+      const detail = errorMessage(err, 'Usulan gagal disimpan di perangkat. Coba lagi.');
+      console.error('[SPKRT] Gagal menyimpan usulan', err);
+      setError(detail);
     } finally {
       setSaving(false);
     }
@@ -323,6 +346,69 @@ export function UsulKonversi() {
           <Send className="h-4 w-4" />
           {saving ? 'Menyimpan…' : 'Kirim usulan'}
         </button>
+      </div>
+
+      {/* Diagnostik: membantu mencari tahu kenapa usulan gagal padahal
+          tidak ada log di Supabase/Vercel. */}
+      <div className="card space-y-2 p-3">
+        <div className="flex items-center gap-2">
+          <PlugZap className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+          <p className="text-sm font-bold">Diagnostik pengiriman</p>
+        </div>
+        <ul className="space-y-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+          <li>
+            Supabase:{' '}
+            {supabaseConfigured ? (
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                terkonfigurasi
+              </span>
+            ) : (
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
+                belum dikonfigurasi (VITE_SUPABASE_URL &amp; VITE_SUPABASE_ANON_KEY)
+              </span>
+            )}
+          </li>
+          <li>
+            Jaringan:{' '}
+            <span
+              className={
+                online
+                  ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                  : 'font-semibold text-amber-700 dark:text-amber-300'
+              }
+            >
+              {online ? 'online' : 'offline'}
+            </span>
+            {' · '}
+            Penyimpanan lokal: <span className="font-semibold">IndexedDB</span>
+          </li>
+        </ul>
+
+        <button
+          type="button"
+          className="btn-secondary w-full text-xs"
+          onClick={() => void handleUjiKoneksi()}
+          disabled={menguji}
+        >
+          <PlugZap className="h-4 w-4" />
+          {menguji ? 'Menguji…' : 'Uji koneksi ke Supabase'}
+        </button>
+
+        {uji && (
+          <div
+            className={
+              uji.status === 'sukses'
+                ? 'rounded-xl bg-emerald-50 px-3 py-2 text-[11px] leading-relaxed text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200'
+                : 'rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:bg-amber-900/30 dark:text-amber-200'
+            }
+          >
+            <p className="font-semibold">{uji.pesan}</p>
+            {uji.kode && (
+              <p className="mono mt-0.5 text-[10px] opacity-80">Kode: {uji.kode}</p>
+            )}
+            {uji.petunjuk && <p className="mt-1">{uji.petunjuk}</p>}
+          </div>
+        )}
       </div>
 
       <p className="text-center text-xs text-slate-500 dark:text-slate-400">

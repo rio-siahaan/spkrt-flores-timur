@@ -11,6 +11,7 @@ import AnggotaPage from './features/anggota/AnggotaPage';
 import PengaturanPage from './features/pengaturan/PengaturanPage';
 import FavoritPage from './features/favorit/FavoritPage';
 import NotifikasiPage from './features/notifikasi/NotifikasiPage';
+import WhatsNewPage from './features/whatsnew/WhatsNewPage';
 
 const AdminApp = lazy(() => import('./features/admin/AdminApp'));
 
@@ -65,6 +66,7 @@ export default function App() {
           <Route path="/pengaturan" element={<PengaturanPage />} />
           <Route path="/favorit" element={<FavoritPage />} />
           <Route path="/notifikasi" element={<NotifikasiPage />} />
+          <Route path="/apa-yang-baru" element={<WhatsNewPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/admin/*" element={<AdminApp />} />

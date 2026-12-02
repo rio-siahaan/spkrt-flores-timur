@@ -376,12 +376,20 @@ export default function PengaturanPage() {
           Pencarian kode komoditas, pencocokan massal, konversi satuan lokal, dan data anggota.
           Fitur Cari dan Cocokkan bekerja offline setelah data master tersedia.
         </p>
-        <Link
-          to="/admin"
-          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300"
-        >
-          Masuk halaman Admin <ChevronRight className="h-3.5 w-3.5" />
-        </Link>
+        <div className="mt-2 flex flex-col items-start gap-1.5">
+          <Link
+            to="/apa-yang-baru"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300"
+          >
+            Apa yang Baru <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            to="/admin"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300"
+          >
+            Masuk halaman Admin <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </Section>
 
       <p className="pb-2 text-center text-[10px] text-slate-400">

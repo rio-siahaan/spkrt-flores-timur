@@ -1,5 +1,7 @@
 import { deleteOutbox, getMyProposals, getOutbox, putMyProposal, putOutbox } from './db';
 import { supabase } from './supabase';
+import { petunjukSupabase } from './supabaseDiagnosa';
+import { errorMessage } from './errorMessage';
 import type { Konversi, MyProposal, OutboxItem } from './types';
 
 export type NewProposal = Omit<
@@ -41,7 +43,15 @@ export async function enqueueProposal(
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const item: OutboxItem = { id, payload: input, createdAt: Date.now() };
-  await putOutbox(item);
+  try {
+    await putOutbox(item);
+  } catch (err) {
+    // Kegagalan lokal (IndexedDB terblokir/penuh) TIDAK muncul di log
+    // Supabase/Vercel — karena memang tidak ada permintaan jaringan.
+    const detail = errorMessage(err, 'Penyimpanan perangkat (IndexedDB) tidak dapat diakses.');
+    console.error('[SPKRT] Gagal menyimpan usulan ke outbox lokal', { id, detail });
+    return { id, queued: false, error: detail };
+  }
 
   if (!supabase) {
     return { id, queued: true };
@@ -78,16 +88,26 @@ export async function flushOutbox(): Promise<FlushResult> {
     }
 
     const message = error.message || 'Gagal mengirim usulan.';
+    const petunjuk = petunjukSupabase(error.code, message);
+    const detail = petunjuk ? `${message} ${petunjuk}` : message;
+    console.error('[SPKRT] Gagal mengirim usulan ke Supabase', {
+      id: item.id,
+      code: error.code,
+      message,
+      petunjuk,
+    });
+
     if (isNetworkError(error)) {
-      return { sent, failed, stopped: true, message };
+      // Masih bisa dicoba lagi nanti: biarkan tetap di outbox.
+      return { sent, failed, stopped: true, message: detail };
     }
 
     // Kesalahan validasi/izin: jangan coba lagi terus-menerus.
     await deleteOutbox(item.id);
     await putMyProposal(
-      toMyProposal(item, { status: 'gagal', pending: false, error: message }),
+      toMyProposal(item, { status: 'gagal', pending: false, error: detail }),
     );
-    failed[item.id] = message;
+    failed[item.id] = detail;
   }
 
   return { sent, failed, stopped: false };

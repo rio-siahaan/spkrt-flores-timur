@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import { normalize } from '../../lib/match/normalize';
 import { cn } from '../../lib/utils';
 import { EmptyState } from '../../components/EmptyState';
 import { useCopy } from '../../lib/useCopy';
+import { whatsNewBelumDibaca } from '../../lib/whatsnew';
 
 type Level = 'kel' | 'sub' | 'kls' | 'kom';
 const ORDER: Level[] = ['kel', 'sub', 'kls', 'kom'];
@@ -28,7 +29,6 @@ const ORDER: Level[] = ['kel', 'sub', 'kls', 'kom'];
 type SearchLevel = 0 | 1 | 2 | 3 | 4;
 
 const LEVEL_LABEL = ['Kelompok', 'Subkelompok', 'Kelas', 'Komoditas', 'Kualitas'] as const;
-const LEVEL_PARAM: Level[] = ['kel', 'sub', 'kls', 'kom', 'kom'];
 const LEVEL_ICON = [FolderOpen, Layers, Package, Sparkles, Sparkles] as const;
 
 const MAX_HASIL = 300;
@@ -318,7 +318,7 @@ function QualityCard({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="break-words text-sm font-bold leading-snug">{kuaNama}</div>
-          <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+          <div className="mt-0.5 break-words text-[11px] leading-snug text-slate-500 dark:text-slate-400">
             {commodityName}
           </div>
         </div>
@@ -475,13 +475,14 @@ function SearchLevelRow({ entry, onOpen }: { entry: SearchEntry; onOpen: () => v
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-sm font-semibold leading-snug">{entry.nama}</span>
+        {/* Nama & jalur ditampilkan PENUH (tanpa elipsis) agar tidak salah baca kode. */}
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span className="min-w-0 break-words text-sm font-semibold leading-snug">{entry.nama}</span>
           <span className="chip shrink-0 bg-slate-100 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             {LEVEL_LABEL[entry.level]}
           </span>
         </span>
-        <span className="mt-0.5 block truncate text-[11px] text-slate-500 dark:text-slate-400">
+        <span className="mt-0.5 block break-words text-[11px] leading-snug text-slate-500 dark:text-slate-400">
           {entry.jalur || LEVEL_LABEL[entry.level]}
         </span>
       </span>
@@ -566,6 +567,9 @@ export default function CariPage() {
     for (const kom of master.komoditas) kualitas += kom.q.length;
     return { komoditas: master.komoditas.length, kualitas, anggota: anggota.length };
   }, [master, anggota]);
+
+  // Pembaruan "Apa yang Baru" yang belum dibaca (dihitung ulang tiap render).
+  const whatsNewBaru = whatsNewBelumDibaca();
 
   const kel = searchParams.get('kel') ?? '';
   const sub = searchParams.get('sub') ?? '';
@@ -665,7 +669,21 @@ export default function CariPage() {
   };
 
   const openEntry = (entry: SearchEntry) => {
-    go(LEVEL_PARAM[entry.level], entry.kode);
+    // Setel SELURUH tingkat induk dari kode, bukan hanya tingkat hasil.
+    // Dulu hanya parameter tingkat hasil yang disetel (mis. ?kom=…) sehingga
+    // kel/sub/kls kosong → tampilan jatuh kembali ke halaman utama.
+    const kode = entry.level === 4 ? entry.kode10 : entry.kode;
+    const next = new URLSearchParams(searchParams);
+    next.delete('kel');
+    next.delete('sub');
+    next.delete('kls');
+    next.delete('kom');
+    if (kode.length >= 2) next.set('kel', kode.slice(0, 2));
+    if (kode.length >= 3) next.set('sub', kode.slice(0, 3));
+    if (kode.length >= 4) next.set('kls', kode.slice(0, 4));
+    if (kode.length >= 7) next.set('kom', kode.slice(0, 7));
+    setSearchParams(next);
+    setFilter('');
     setGlobalQuery('');
   };
 
@@ -855,6 +873,31 @@ export default function CariPage() {
       {/* Ringkasan jumlah komoditas/kualitas/anggota — hanya di tampilan depan. */}
       {!searching && !currentLevel && (
         <StatRow komoditas={jumlah.komoditas} kualitas={jumlah.kualitas} anggota={jumlah.anggota} />
+      )}
+
+      {/* Pengumuman "Apa yang Baru" — hanya tampil bila ada yang belum dibaca. */}
+      {!searching && !currentLevel && whatsNewBaru.length > 0 && (
+        <Link
+          to="/apa-yang-baru"
+          className="card card-hover flex items-start gap-2.5 p-3"
+          aria-label={`Apa yang Baru, ${whatsNewBaru.length} pembaruan belum dibaca`}
+        >
+          <span className="rounded-xl bg-brand-50 p-2 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="text-sm font-bold leading-snug">Apa yang Baru</span>
+              <span className="chip bg-brand-100 text-brand-800 dark:bg-brand-900/50 dark:text-brand-200">
+                {whatsNewBaru.length} baru
+              </span>
+            </span>
+            <span className="mt-0.5 block break-words text-xs leading-snug text-slate-500 dark:text-slate-400">
+              {whatsNewBaru[0].judul}
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+        </Link>
       )}
 
       {searching ? (

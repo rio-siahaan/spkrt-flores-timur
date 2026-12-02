@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Search,
   Sparkles,
+  Star,
   Wand2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -39,18 +40,35 @@ function RecommendationRow({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const { favorit, toggleFavorit } = useApp();
+  const { showToast } = useToast();
+  const disimpan = favorit.some((item) => item.kode10 === candidate.full);
+
+  const handleFavorit = () => {
+    void toggleFavorit({
+      kode10: candidate.full,
+      kuaKode: candidate.kuaKode,
+      kuaNama: candidate.kuaNama,
+      komoditas: candidate.komNama,
+    }).then((ditambahkan) => {
+      showToast(ditambahkan ? 'Disimpan ke favorit.' : 'Dihapus dari favorit.', 'success');
+    });
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onSelect}
+    <div
       className={cn(
-        'flex w-full items-start gap-2 rounded-xl border px-3 py-2 text-left transition-colors',
+        'flex items-stretch gap-1 rounded-xl border transition-colors',
         selected
           ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-900/30'
           : 'border-slate-200 bg-white active:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:active:bg-slate-800',
       )}
     >
-      <span className="min-w-0 flex-1">
+      <button
+        type="button"
+        onClick={onSelect}
+        className="min-w-0 flex-1 px-3 py-2 text-left"
+      >
         <span className="block text-xs font-bold leading-snug text-slate-800 dark:text-slate-100">
           {candidate.kuaNama}
         </span>
@@ -58,18 +76,35 @@ function RecommendationRow({
           {candidate.komNama}
         </span>
         {jalur && (
-          <span className="mt-0.5 block truncate text-[10px] leading-snug text-slate-400 dark:text-slate-500">
+          <span className="mt-0.5 block break-words text-[10px] leading-snug text-slate-400 dark:text-slate-500">
             {jalur}
           </span>
         )}
-      </span>
-      <span className="shrink-0 text-right">
+      </button>
+      <span className="flex shrink-0 flex-col items-end justify-center gap-0.5 px-1 py-1">
         <span className="mono block text-sm font-bold">{candidate.kuaKode}</span>
         <span className="mono block text-[10px] text-brand-700 dark:text-brand-300">
           {formatKodeLengkap(candidate.full)}
         </span>
       </span>
-    </button>
+      <button
+        type="button"
+        onClick={handleFavorit}
+        className="btn-ghost shrink-0 self-center rounded-lg p-2"
+        aria-label={disimpan ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+        aria-pressed={disimpan}
+        title={disimpan ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+      >
+        <Star
+          className={cn(
+            'h-4 w-4',
+            disimpan
+              ? 'fill-brand-500 text-brand-600 dark:fill-brand-400 dark:text-brand-400'
+              : 'text-slate-400',
+          )}
+        />
+      </button>
+    </div>
   );
 }
 
@@ -89,13 +124,28 @@ function ResultCard({
   onSelect: (candidate: MatchCandidate) => void;
 }) {
   const { copy, copiedKey } = useCopy();
+  const { favorit, toggleFavorit } = useApp();
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const primary = selected ? (salinLengkap ? selected.full : selected.kuaKode) : '';
   const copied = copiedKey === selected?.full;
   const jalur = selected ? (jalurMap.get(selected.komKode) ?? '') : '';
+  const disimpan = selected ? favorit.some((item) => item.kode10 === selected.full) : false;
 
   const handleCopy = () => {
     if (selected) void copy(primary, selected.full);
+  };
+
+  const handleFavorit = () => {
+    if (!selected) return;
+    void toggleFavorit({
+      kode10: selected.full,
+      kuaKode: selected.kuaKode,
+      kuaNama: selected.kuaNama,
+      komoditas: selected.komNama,
+    }).then((ditambahkan) => {
+      showToast(ditambahkan ? 'Disimpan ke favorit.' : 'Dihapus dari favorit.', 'success');
+    });
   };
 
   const lainnya = result.recommendations.filter((item) => item.full !== selected?.full);
@@ -128,7 +178,7 @@ function ResultCard({
                     {selected.komNama}
                   </div>
                   {jalur && (
-                    <div className="mt-0.5 truncate text-[10px] leading-snug text-slate-400 dark:text-slate-500">
+                    <div className="mt-0.5 break-words text-[10px] leading-snug text-slate-400 dark:text-slate-500">
                       {jalur}
                     </div>
                   )}
@@ -150,6 +200,26 @@ function ResultCard({
           </button>
         ) : (
           <p className="text-sm text-slate-500 dark:text-slate-400">Tidak ada rekomendasi.</p>
+        )}
+
+        {selected && (
+          <button
+            type="button"
+            onClick={handleFavorit}
+            className="btn-ghost mt-1 flex min-h-touch w-full items-center justify-center gap-1.5 rounded-lg text-xs font-semibold"
+            aria-pressed={disimpan}
+            aria-label={disimpan ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+          >
+            <Star
+              className={cn(
+                'h-4 w-4',
+                disimpan
+                  ? 'fill-brand-500 text-brand-600 dark:fill-brand-400 dark:text-brand-400'
+                  : 'text-slate-400',
+              )}
+            />
+            {disimpan ? 'Tersimpan di favorit' : 'Simpan ke favorit'}
+          </button>
         )}
 
         {result.alasan && !selected && (
