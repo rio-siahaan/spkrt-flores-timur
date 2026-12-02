@@ -20,6 +20,7 @@ import { normalize } from '../../lib/match/normalize';
 import { cn } from '../../lib/utils';
 import { EmptyState } from '../../components/EmptyState';
 import { useCopy } from '../../lib/useCopy';
+import { useTinggiDaftar } from '../../lib/useTinggiDaftar';
 import { whatsNewBelumDibaca } from '../../lib/whatsnew';
 
 type Level = 'kel' | 'sub' | 'kls' | 'kom';
@@ -390,6 +391,7 @@ function QualityList({
 }) {
   const [filter, setFilter] = useState('');
   const parentRef = useRef<HTMLDivElement>(null);
+  const tinggiMaks = useTinggiDaftar(parentRef);
 
   const items = useMemo(() => {
     const norm = normalize(filter);
@@ -433,7 +435,11 @@ function QualityList({
       ) : (
         <div
           ref={parentRef}
-          className="h-[calc(100dvh-300px)] min-h-[320px] overflow-y-auto overscroll-contain"
+          className="overflow-y-auto"
+          // Tinggi maksimal agar baris terakhir tidak jatuh di balik
+          // navigasi bawah; sisanya digulir halaman (tanpa overscroll-contain
+          // agar guliran menular ke halaman dan tidak "nyangkut").
+          style={tinggiMaks ? { maxHeight: tinggiMaks } : undefined}
         >
           <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
             {virtualizer.getVirtualItems().map((virtualItem) => {
@@ -501,6 +507,7 @@ function SearchResults({
   onOpen: (entry: SearchEntry) => void;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
+  const tinggiMaks = useTinggiDaftar(parentRef);
   const virtualizer = useVirtualizer({
     count: hits.length,
     getScrollElement: () => parentRef.current,
@@ -521,7 +528,10 @@ function SearchResults({
   return (
     <div
       ref={parentRef}
-      className="h-[calc(100dvh-340px)] min-h-[300px] overflow-y-auto overscroll-contain"
+      className="overflow-y-auto"
+      // Tinggi maksimal agar hasil terakhir tidak jatuh di balik navigasi
+      // bawah; sisa guliran diteruskan ke halaman.
+      style={tinggiMaks ? { maxHeight: tinggiMaks } : undefined}
     >
       <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((virtualItem) => {
@@ -629,6 +639,13 @@ export default function CariPage() {
 
   const query = globalQuery.trim();
   const searching = query.length > 0;
+
+  // Gulir ke atas setiap berpindah tingkat (kelompok → subkelompok → kelas →
+  // komoditas) atau masuk/keluar pencarian, agar daftar baru terbuka dari atas
+  // dan tidak langsung berada di bawah navigasi bawah.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [kel, sub, kls, kom, searching]);
   const normQuery = normalize(query);
   const kodeQuery = query.replace(/[^\d]/g, '');
 

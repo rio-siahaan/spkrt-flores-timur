@@ -12,6 +12,10 @@
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* Perhitungkan tab bawah & safe-area bila browser menggulir otomatis
+       (mis. saat input difokuskan atau scrollIntoView). */
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
   }
   body {
     @apply bg-white text-slate-900 antialiased dark:bg-[#0a0a0a] dark:text-slate-100;
