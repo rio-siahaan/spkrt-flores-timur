@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { supabase, supabaseConfigured } from '../../lib/supabase';
+import { pesanAuthError } from '../../lib/authError';
+import { errorMessage } from '../../lib/errorMessage';
 
 export function AdminLogin() {
   const [email, setEmail] = useState('');
@@ -26,9 +28,19 @@ export function AdminLogin() {
     event.preventDefault();
     setError(null);
     setLoading(true);
-    const { error: authError } = await client.auth.signInWithPassword({ email, password });
-    if (authError) setError('Email atau kata sandi salah.');
-    setLoading(false);
+    try {
+      const { error: authError } = await client.auth.signInWithPassword({ email, password });
+      if (authError) {
+        // Tampilkan penyebab sebenarnya (mis. login email dinonaktifkan
+        // di Supabase) beserta langkah perbaikannya.
+        console.warn('[SPKRT] Login admin gagal', { code: authError.code, message: authError.message });
+        setError(pesanAuthError(authError));
+      }
+    } catch (err) {
+      setError(errorMessage(err, 'Gagal menghubungi Supabase. Periksa koneksi internet.'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

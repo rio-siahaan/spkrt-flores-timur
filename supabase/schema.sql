@@ -10,6 +10,9 @@
 --        values ('<uuid-akun-admin>')
 --   5. Matikan pendaftaran publik:
 --        Authentication → Providers → Email → matikan "Enable sign ups".
+--      PENTING: jangan matikan "Enable sign in with email" (Email logins).
+--      Bila dimatikan, halaman Masuk Admin gagal dengan kode
+--      email_provider_disabled ("Email logins are disabled").
 --
 -- PERINGATAN: bucket "data" bersifat publik karena berisi master komoditas
 -- dan daftar anggota (nama + nomor HP) yang harus dapat diunduh aplikasi.

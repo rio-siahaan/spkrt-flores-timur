@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { petunjukSupabase, ujiKoneksiSupabase } from '../lib/supabaseDiagnosa';
+
+// Supabase dipalsukan: test tidak boleh mengirim permintaan ke server nyata.
+vi.mock('../lib/supabase', () => ({
+  supabase: null,
+  supabaseConfigured: false,
+  requireSupabase: () => {
+    throw new Error('Supabase dinonaktifkan pada test.');
+  },
+  withTimeout: async <T,>(thenable: PromiseLike<T>) => thenable,
+}));
 
 describe('diagnostik Supabase', () => {
   it('RLS, tabel hilang, JWT, dan jaringan punya petunjuk perbaikan', () => {
@@ -18,11 +28,8 @@ describe('diagnostik Supabase', () => {
 
   it('ujiKoneksi tanpa konfigurasi menjelaskan env yang harus diisi', async () => {
     const hasil = await ujiKoneksiSupabase();
-    // Lingkungan test tidak punya VITE_SUPABASE_* → status "belum".
-    expect(['belum', 'sukses', 'gagal']).toContain(hasil.status);
-    expect(hasil.pesan).not.toBe('');
-    if (hasil.status === 'belum') {
-      expect(hasil.petunjuk).toMatch(/VITE_SUPABASE_URL/);
-    }
+    expect(hasil.status).toBe('belum');
+    expect(hasil.pesan).toMatch(/belum dikonfigurasi/i);
+    expect(hasil.petunjuk).toMatch(/VITE_SUPABASE_URL/);
   });
 });

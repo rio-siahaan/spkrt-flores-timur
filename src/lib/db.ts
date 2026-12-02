@@ -123,13 +123,14 @@ export async function putKonversiList(items: Konversi[]): Promise<void> {
   const tx = db.transaction('konversi', 'readwrite');
   const store = tx.objectStore('konversi');
   store.clear();
-  for (const item of items) store.put(item);
+  // Store tanpa keyPath → kunci (id) harus diberikan secara eksplisit.
+  for (const item of items) store.put(item, item.id);
   await tx.done;
 }
 
 export async function upsertKonversi(item: Konversi): Promise<void> {
   const db = await getDB();
-  await db.put('konversi', item);
+  await db.put('konversi', item, item.id);
 }
 
 export async function deleteKonversiLokal(id: string): Promise<void> {
@@ -154,7 +155,9 @@ export async function getOutbox(): Promise<OutboxItem[]> {
 
 export async function putOutbox(item: OutboxItem): Promise<void> {
   const db = await getDB();
-  await db.put('outbox', item);
+  // Store outbox dibuat tanpa keyPath (kunci out-line) dan tanpa generator,
+  // sehingga kunci WAJIB dikirim sebagai argumen ketiga.
+  await db.put('outbox', item, item.id);
 }
 
 export async function deleteOutbox(id: string): Promise<void> {
@@ -169,7 +172,7 @@ export async function getMyProposals(): Promise<MyProposal[]> {
 
 export async function putMyProposal(item: MyProposal): Promise<void> {
   const db = await getDB();
-  await db.put('myProposals', item);
+  await db.put('myProposals', item, item.id);
 }
 
 export async function deleteMyProposal(id: string): Promise<void> {
@@ -195,7 +198,8 @@ export async function applySync(bundle: SyncBundle): Promise<void> {
   if (bundle.konversi) {
     const store = tx.objectStore('konversi');
     store.clear();
-    for (const item of bundle.konversi) store.put(item);
+    // Kunci eksplisit: store tanpa keyPath.
+    for (const item of bundle.konversi) store.put(item, item.id);
   }
   if (bundle.meta) tx.objectStore('meta').put(bundle.meta, 'app');
   await tx.done;

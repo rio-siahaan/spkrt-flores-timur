@@ -136,6 +136,10 @@ values ('<uuid-akun-admin>');
 
 4. **Authentication → Providers → Email** → matikan **Enable sign ups** agar
    tidak ada pendaftaran publik.
+   **Jangan** mematikan **Enable sign in with email** (Email logins) — kalau
+   dimatikan, halaman Masuk Admin gagal dengan `email_provider_disabled`
+   ("Email logins are disabled"). Perbaikannya: aktifkan lagi toggle tersebut
+   di halaman yang sama.
 
 ### 3. Publikasikan data
 
