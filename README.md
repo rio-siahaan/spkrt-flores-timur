@@ -66,10 +66,17 @@ Isi `.env.local` (jangan commit):
 ```dotenv
 VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
+VITE_GEMINI_API_KEY=AIza...        # opsional, untuk fitur Foto kuesioner
 ```
 
 `anon key` memang publik dan aman dipakai di browser **selama RLS Supabase
 dikonfigurasi** (lihat bagian berikut).
+
+`VITE_GEMINI_API_KEY` diambil dari [Google AI Studio → API
+Keys](https://aistudio.google.com/api-keys). Tanpa kunci ini, fitur **Foto
+kuesioner** nonaktif dan aplikasi berjalan normal seperti biasa. Kunci ikut
+terbundel ke paket JS (seperti `anon key`) — jangan pakai kunci berbayar yang
+dilindungi anggaran ketat, dan gunakan kuota sesuai batasan di bawah.
 
 ---
 
@@ -168,6 +175,40 @@ Unduh template langsung dari halaman Admin → Anggota.
 
 ---
 
+## Foto kuesioner → teks (Gemini)
+
+Di halaman **Cocokkan**, tombol **Foto kuesioner** membaca tulisan pada foto
+formulir lewat Gemini API lalu menyisipkannya ke kolom teks — pengawas tetap
+**memeriksa/mengedit dulu** sebelum menekan **Cocokkan**.
+
+### Cara mengaktifkan
+
+1. Buat kunci di [Google AI Studio → API
+   Keys](https://aistudio.google.com/api-keys) (Free tier sudah cukup).
+2. Isi `VITE_GEMINI_API_KEY` di `.env.local` (lokal) dan **Vercel →
+   Environment Variables** (produksi), lalu build/deploy ulang.
+3. Tanpa kunci, tombol menampilkan “Fitur foto belum dikonfigurasi”.
+
+### Batasan penggunaan
+
+| Batasan | Nilai | Keterangan |
+|---|---|---|
+| Foto per kirim | **3 foto** | Dipilih sekaligus, dikirim dalam satu permintaan |
+| Ukuran per foto | **≤ 20 MB** | Aplikasi otomatis mengecilkan ke maks. 1600 px sisi terpanjang (JPEG) |
+| Kuota perangkat | **20 foto/hari, 100 foto/bulan** | Disimpan di `localStorage`; sisa jatah ditampilkan di UI; reset otomatis hari/bulan berganti |
+| Model | `gemini-3.5-flash-lite` | Termurah & tersedia di Free tier |
+| Batas waktu | **45 detik** per kirim | Tanpa percobaan ulang otomatis |
+| Kuota sisi Google | RPM/TPM/RPD per proyek | Reset tengah malam Pacific; kelebihan → `429` → aplikasi menyarankan mencoba lagi nanti |
+| Biaya | Free tier: gratis. Berbayar: ± **$0,30/1 jt token gambar** | ± Rp 3–4 per foto (turunan 1600 px ≈ 560–1.100 token) |
+| Offline | Fitur nonaktif dengan pesan “Butuh internet” | PWA & fitur lain tetap jalan |
+| Privasi | Foto dikirim ke server Google **saat tombol ditekan** | Tidak disimpan di aplikasi maupun Supabase; hasil teks hanya masuk ke kolom Cocokkan |
+
+Pesan galat (kunci salah, 429, timeout, offline, foto buram) ditampilkan
+berbahasa Indonesia di bawah tombol. Log peristiwa ada di konsol dengan
+prefiks `[SPKRT]`.
+
+---
+
 ## Alur data & offline
 
 1. **Pertama dibuka:** master dimuat dari `public/seed/master.json` ke IndexedDB.
@@ -194,6 +235,7 @@ Halaman `/admin` **tidak** di-precache dan membutuhkan internet.
 4. Tambahkan environment variables:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_GEMINI_API_KEY` (opsional — untuk fitur Foto kuesioner)
 5. Deploy. `vercel.json` sudah mengatur:
    - rewrite SPA (semua rute ke `index.html`)
    - `Cache-Control` untuk `sw.js`, `manifest.webmanifest`, `assets/`, dan `seed/`
@@ -230,6 +272,7 @@ src/
     outbox.ts               Antrean usulan offline
     master/                 Tipe, padding kode, parser Excel
     match/                  Normalisasi, engine Fuse, worker
+    gemini/                 Foto kuesioner → teks (config, kuota, bacaFoto)
 supabase/schema.sql         Skema database + RLS + storage
 vercel.json                 Konfigurasi deploy
 ```
@@ -247,6 +290,10 @@ vercel.json                 Konfigurasi deploy
   - membaca master/anggota/konversi yang sudah disetujui,
   - menambah usulan konversi berstatus `menunggu`.
 - Admin harus login dan terdaftar di `admin_users`.
+- **Foto kuesioner dikirim ke server Gemini/Google** saat tombol ditekan
+  (bukan penyimpanan lokal). Jangan foto yang memuat data pribadi di luar
+  isi kuesioner. Kunci `VITE_GEMINI_API_KEY` ikut terbundel di paket JS —
+  perlakukan seperti kunci yang boleh diketahui publik dan pantau pemakaiannya.
 - Jangan commit `.env.local` atau file Excel yang berisi data pribadi.
 
 ---

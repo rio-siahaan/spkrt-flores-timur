@@ -26,6 +26,7 @@ import { useToast } from '../../components/Toast';
 import { EmptyState } from '../../components/EmptyState';
 import { MatchStatusBadge, Spinner } from '../../components/StatusBadge';
 import { cn } from '../../lib/utils';
+import { FotoKuesioner } from './FotoKuesioner';
 
 const CONTOH = 'beras 118 super, gula pasir. minyak goreng\nkaos zara; seng 2.5 kg';
 
@@ -404,6 +405,11 @@ export default function CocokkanPage() {
       </div>
 
       <div className="card space-y-2 p-3">
+        <FotoKuesioner
+          onHasil={(teks) =>
+            setInput((sebelumnya) => (sebelumnya.trim() ? `${sebelumnya.replace(/\s+$/, '')}\n${teks}` : teks))
+          }
+        />
         <textarea
           className="input min-h-[120px] resize-y"
           value={input}
@@ -451,7 +457,7 @@ export default function CocokkanPage() {
             </div>
             <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
               {building
-                ? 'Menyiapkan indeks pencarian…'
+                ? 'Menyiapkan indeks pencarian…Tetap di halaman ini…'
                 : `${progress.done} dari ${progress.total} item`}
             </p>
           </div>

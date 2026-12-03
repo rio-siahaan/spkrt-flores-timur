@@ -16,6 +16,17 @@ export interface WhatsNewItem {
 /** Urut terbaru dulu. */
 export const DAFTAR_WHATS_NEW: WhatsNewItem[] = [
   {
+    id: 'foto-kuesioner',
+    tanggal: '2026-12-02',
+    judul: 'Foto kuesioner jadi teks',
+    poin: [
+      'Di Cocokkan, tombol "Foto kuesioner" membaca tulisan pada foto formulir lalu menaruhnya di kolom teks — periksa dulu sebelum dicocokkan.',
+      'Maksimal 3 foto per kirim; hasil otomatis diturunkan resolusinya agar cepat dan hemat.',
+      'Batas penggunaan: 20 foto/hari dan 100 foto/bulan per perangkat, sisa jatahnya terlihat di layar.',
+      'Foto dikirim ke Gemini hanya saat tombol ditekan dan tidak disimpan di aplikasi.',
+    ],
+  },
+  {
     id: 'pencarian-akurat',
     tanggal: '2026-12-02',
     judul: 'Pencarian akurat & tampilan nama penuh',
