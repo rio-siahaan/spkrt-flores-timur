@@ -62,6 +62,57 @@ describe('parser anggota', () => {
     expect(result.rows[0][6]).toBeNull();
   });
 
+  it('format file BPS (NAMA DESA, NAMA PPL/PML, Nomor Telepon) terbaca, header terulang dilewati', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('PML');
+    const header = [
+      'KECAMATAN ',
+      'KODE DESA',
+      'NAMA DESA',
+      'NAMA PPL',
+      'EMAIL SOBAT PPL',
+      'NOMOR TELEPON PPL',
+      'NAMA PML',
+      'EMAIL PML',
+      'NOMOR TELEPON PML',
+    ];
+    sheet.addRow(header);
+    sheet.addRow(header); // baris 2 mengulang header — tidak boleh jadi data
+    sheet.addRow([
+      'TITEHENA',
+      '004',
+      'KONGA',
+      'KRISTOFORUS',
+      'kris@gmail.com',
+      '6282247151636',
+      'Flavianus',
+      'flav@gmail.com',
+      '62085239577756',
+    ]);
+    sheet.addRow(['ADONARA', '006', 'NISA NULAN', 'YOSEFINA', null, null, 'Romanus', null, null]);
+
+    const result = parseAnggotaWorkbook(workbook);
+
+    expect(result.report.errors).toEqual([]);
+    expect(result.rows).toHaveLength(2);
+    expect(result.report.counts.baris).toBe(2);
+
+    // PPL → pengawas, PML → petugas; email tidak ikut tersimpan.
+    expect(result.rows[0][0]).toBe('TITEHENA');
+    expect(result.rows[0][1]).toBe('KONGA');
+    expect(result.rows[0][3]).toBe('KRISTOFORUS');
+    expect(result.rows[0][4]).toBe('6282247151636');
+    expect(result.rows[0][5]).toBe('Flavianus');
+    expect(result.rows[0][6]).toBe('62085239577756');
+    expect(result.report.counts.pengawas).toBe(2);
+    expect(result.report.counts.petugas).toBe(2);
+
+    // Baris tanpa nomor HP → null + peringatan, bukan error.
+    expect(result.rows[1][4]).toBeNull();
+    expect(result.rows[1][6]).toBeNull();
+    expect(result.report.warnings.some((text) => text.includes('YOSEFINA'))).toBe(true);
+  });
+
   it('sheet tanpa header Kecamatan/Desa ditolak dengan pesan jelas', async () => {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Anggota');

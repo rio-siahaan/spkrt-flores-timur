@@ -26,15 +26,38 @@ export interface AnggotaParseResult {
 
 const HEADER_ALIASES = {
   kecamatan: ['Kecamatan', 'Kec.'],
-  desa: ['Desa', 'Kelurahan', 'Desa/Kelurahan'],
+  desa: ['Desa', 'Kelurahan', 'Desa/Kelurahan', 'Nama Desa'],
   // Kolom SLS/RT sudah dihapus dari template; tetap dikenali agar file lama
   // masih bisa diunggah (nilainya disimpan tapi tidak ditampilkan lagi).
   sls: ['SLS/RT', 'SLS', 'RT', 'SLS / RT'],
-  namaPengawas: ['Nama Pengawas', 'Pengawas'],
-  hpPengawas: ['HP Pengawas', 'No HP Pengawas', 'Nomor HP Pengawas', 'Telepon Pengawas'],
-  namaPetugas: ['Nama Petugas', 'Petugas'],
-  hpPetugas: ['HP Petugas', 'No HP Petugas', 'Nomor HP Petugas', 'Telepon Petugas'],
+  // PPL = pengawas, PML = petugas (format data BPS/Dinas Flores Timur).
+  namaPengawas: ['Nama Pengawas', 'Pengawas', 'Nama PPL', 'PPL'],
+  hpPengawas: [
+    'HP Pengawas',
+    'No HP Pengawas',
+    'Nomor HP Pengawas',
+    'Telepon Pengawas',
+    'Nomor Telepon PPL',
+    'No Telepon PPL',
+    'Telepon PPL',
+    'HP PPL',
+  ],
+  namaPetugas: ['Nama Petugas', 'Petugas', 'Nama PML', 'PML'],
+  hpPetugas: [
+    'HP Petugas',
+    'No HP Petugas',
+    'Nomor HP Petugas',
+    'Telepon Petugas',
+    'Nomor Telepon PML',
+    'No Telepon PML',
+    'Telepon PML',
+    'HP PML',
+  ],
 };
+
+function cocokAlias(columns: Map<string, number>, aliases: string[]): boolean {
+  return aliases.some((alias) => columns.has(normHeader(alias)));
+}
 
 function cellToString(cell: any): string {
   if (!cell) return '';
@@ -75,7 +98,10 @@ export function parseAnggotaWorkbook(workbook: any): AnggotaParseResult {
         const text = normHeader(cellToString(row.getCell(c)));
         if (text) map.set(text, c);
       }
-      if (map.has('KECAMATAN') && map.has('DESA')) {
+      if (
+        cocokAlias(map, HEADER_ALIASES.kecamatan) &&
+        cocokAlias(map, HEADER_ALIASES.desa)
+      ) {
         worksheet = ws;
         headerRow = r;
         columns = map;
@@ -139,6 +165,11 @@ export function parseAnggotaWorkbook(workbook: any): AnggotaParseResult {
     const hpt = get(row, cHpPet);
 
     if (!kec && !des && !nap && !npt) continue;
+
+    // Lewati baris header yang terulang (beberapa file mengulang header di baris 2).
+    if (HEADER_ALIASES.kecamatan.some((alias) => normHeader(kec) === normHeader(alias))) {
+      continue;
+    }
 
     if (!kec || !des) {
       errors.push(`Baris ${r}: Kecamatan dan desa wajib diisi.`);
