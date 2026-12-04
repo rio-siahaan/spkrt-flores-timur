@@ -16,6 +16,16 @@ export interface WhatsNewItem {
 /** Urut terbaru dulu. */
 export const DAFTAR_WHATS_NEW: WhatsNewItem[] = [
   {
+    id: 'anggota-per-desa',
+    tanggal: '2026-12-04',
+    judul: 'Anggota dikelompokkan per desa',
+    poin: [
+      'Daftar Anggota kini menampilkan satu kartu per desa — kode SLS/RT tidak lagi dipakai.',
+      'Template Excel anggota tanpa kolom SLS/RT (file lama yang masih memuatnya tetap bisa diunggah).',
+      'Tetap ada tampilan "Kelompokkan per pengawas" sebagai pilihan kedua.',
+    ],
+  },
+  {
     id: 'foto-kuesioner',
     tanggal: '2026-12-02',
     judul: 'Foto kuesioner jadi teks',

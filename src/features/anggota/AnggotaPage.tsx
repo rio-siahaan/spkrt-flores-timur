@@ -75,37 +75,62 @@ function PersonBlock({
   );
 }
 
-function SlsCard({ row, online }: { row: AnggotaRow; online: boolean }) {
-  const [kecamatan, desa, sls, namaPengawas, hpPengawas, namaPetugas, hpPetugas] = row;
+/** Satu baris data: blok Pengawas + Petugas berdampingan. */
+function BarisAnggota({ row, online }: { row: AnggotaRow; online: boolean }) {
+  const [, , , namaPengawas, hpPengawas, namaPetugas, hpPetugas] = row;
+  return (
+    <div className="flex gap-2">
+      <PersonBlock
+        role="Pengawas"
+        nama={namaPengawas}
+        nomor={hpPengawas}
+        online={online}
+        icon={UserCheck}
+      />
+      <PersonBlock
+        role="Petugas"
+        nama={namaPetugas}
+        nomor={hpPetugas}
+        online={online}
+        icon={UserRound}
+      />
+    </div>
+  );
+}
+
+/** Kartu satu desa: judul desa/kecamatan lalu daftar baris pengawas-petugas. */
+function DesaCard({
+  namaDesa,
+  kecamatan,
+  rows,
+  online,
+}: {
+  namaDesa: string;
+  kecamatan: string;
+  rows: AnggotaRow[];
+  online: boolean;
+}) {
   return (
     <div className="card p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-bold">
-            SLS/RT <span className="mono">{sls}</span>
+          <p className="flex items-center gap-1 text-sm font-bold">
+            <MapPin className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" />
+            <span className="min-w-0 break-words">{namaDesa}</span>
           </p>
-          <p className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-            <MapPin className="h-3 w-3 shrink-0" />
-            {desa}, Kec. {kecamatan}
-          </p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">Kec. {kecamatan}</p>
         </div>
+        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          {rows.length} baris
+        </span>
       </div>
-      <div className="mt-2 flex gap-2">
-        <PersonBlock
-          role="Pengawas"
-          nama={namaPengawas}
-          nomor={hpPengawas}
-          online={online}
-          icon={UserCheck}
-        />
-        <PersonBlock
-          role="Petugas"
-          nama={namaPetugas}
-          nomor={hpPetugas}
-          online={online}
-          icon={UserRound}
-        />
-      </div>
+      <ul className="mt-2 divide-y divide-slate-100 first:mt-0 dark:divide-slate-800">
+        {rows.map((row, index) => (
+          <li key={index} className="py-2 first:pt-0 last:pb-0">
+            <BarisAnggota row={row} online={online} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -119,7 +144,7 @@ export default function AnggotaPage() {
   );
   const [desa, setDesa] = useState(settings.desa);
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<'sls' | 'pengawas'>('sls');
+  const [view, setView] = useState<'desa' | 'pengawas'>('desa');
 
   const kecamatanAktif = index.kecamatan.includes(kecamatan) ? kecamatan : '';
   const desaList = kecamatanAktif ? (index.desaByKecamatan[kecamatanAktif] ?? []) : [];
@@ -128,13 +153,27 @@ export default function AnggotaPage() {
   const filtered = useMemo(() => {
     const norm = normalize(query);
     return anggota.filter((row) => {
-      const [kec, des, sls, nap, , npt] = row;
+      const [kec, des, , nap, , npt] = row;
       if (kecamatanAktif && kec !== kecamatanAktif) return false;
       if (desaAktif && des !== desaAktif) return false;
       if (!norm) return true;
-      return [kec, des, sls, nap, npt].some((value) => normalize(value).includes(norm));
+      return [kec, des, nap, npt].some((value) => normalize(value).includes(norm));
     });
   }, [anggota, kecamatanAktif, desaAktif, query]);
+
+  // Pengelompokan utama: satu kartu per desa (kode SLS/RT tidak dipakai lagi).
+  const desaGroups = useMemo(() => {
+    const map = new Map<string, { kec: string; des: string; rows: AnggotaRow[] }>();
+    for (const row of filtered) {
+      const key = `${row[0]}||${row[1]}`;
+      const existing = map.get(key);
+      if (existing) existing.rows.push(row);
+      else map.set(key, { kec: row[0], des: row[1], rows: [row] });
+    }
+    return [...map.values()].sort(
+      (a, b) => a.kec.localeCompare(b.kec, 'id') || a.des.localeCompare(b.des, 'id'),
+    );
+  }, [filtered]);
 
   const groups = useMemo(() => {
     const map = new Map<
@@ -170,7 +209,7 @@ export default function AnggotaPage() {
         <div className="min-w-0">
           <h1 className="text-base font-bold leading-tight">Anggota</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {index.totalSl} SLS/RT · {index.kecamatan.length} kecamatan
+            {index.totalDesa} desa · {index.kecamatan.length} kecamatan
           </p>
         </div>
       </div>
@@ -225,7 +264,7 @@ export default function AnggotaPage() {
             className="input pl-9 pr-9"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari nama pengawas, petugas, atau SLS…"
+            placeholder="Cari nama pengawas, petugas, atau desa…"
             aria-label="Cari anggota"
           />
           {query && (
@@ -243,15 +282,15 @@ export default function AnggotaPage() {
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           <button
             type="button"
-            onClick={() => setView('sls')}
+            onClick={() => setView('desa')}
             className={cn(
               'min-h-[36px] rounded-lg text-xs font-semibold',
-              view === 'sls'
+              view === 'desa'
                 ? 'bg-white text-brand-800 shadow-sm dark:bg-slate-900 dark:text-brand-200'
                 : 'text-slate-500 dark:text-slate-400',
             )}
           >
-            Per SLS/RT
+            Per desa
           </button>
           <button
             type="button"
@@ -269,14 +308,14 @@ export default function AnggotaPage() {
       </div>
 
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        {filtered.length} baris SLS/RT
+        {filtered.length} baris anggota
         {query && ' cocok dengan pencarian'}
       </p>
 
       {filtered.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="Tidak ada SLS/RT yang cocok"
+          title="Tidak ada anggota yang cocok"
           description="Ubah filter kecamatan/desa atau kata kunci pencarian."
         >
           <button
@@ -291,10 +330,16 @@ export default function AnggotaPage() {
             Reset filter
           </button>
         </EmptyState>
-      ) : view === 'sls' ? (
+      ) : view === 'desa' ? (
         <div className="flex flex-col gap-2">
-          {filtered.map((row) => (
-            <SlsCard key={`${row[0]}-${row[1]}-${row[2]}-${row[5]}`} row={row} online={online} />
+          {desaGroups.map((group) => (
+            <DesaCard
+              key={`${group.kec}||${group.des}`}
+              namaDesa={group.des}
+              kecamatan={group.kec}
+              rows={group.rows}
+              online={online}
+            />
           ))}
         </div>
       ) : (
@@ -308,21 +353,18 @@ export default function AnggotaPage() {
                     {group.nama}
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {group.rows.length} SLS/RT
+                    {new Set(group.rows.map((row) => `${row[0]}||${row[1]}`)).size} desa
                   </p>
                 </div>
                 <WaLink nomor={group.nomor} nama={group.nama} online={online} />
               </div>
               <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-                {group.rows.map((row) => (
-                  <li
-                    key={`${row[0]}-${row[1]}-${row[2]}-${row[5]}`}
-                    className="py-1.5 text-[11px]"
-                  >
-                    <span className="mono font-bold">{row[2]}</span>
+                {group.rows.map((row, index) => (
+                  <li key={index} className="py-1.5 text-[11px]">
+                    <span className="font-bold">{row[1]}</span>
                     <span className="text-slate-500 dark:text-slate-400">
                       {' '}
-                      · {row[1]}, {row[0]}
+                      · {row[0]}
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                       <UserRound className="h-3 w-3" />

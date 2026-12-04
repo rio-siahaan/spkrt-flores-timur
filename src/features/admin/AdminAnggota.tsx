@@ -82,7 +82,7 @@ export function AdminAnggota() {
     <div className="space-y-3">
       <AdminSection
         title="Data Anggota"
-        description="Sheet Anggota: Kecamatan, Desa, SLS/RT, Nama & HP Pengawas, Nama & HP Petugas."
+        description="Sheet Anggota: Kecamatan, Desa, Nama & HP Pengawas, Nama & HP Petugas."
         actions={
           <button
             type="button"
@@ -103,7 +103,7 @@ export function AdminAnggota() {
               {remote?.updated_at ? formatTanggal(remote.updated_at) : 'Belum ada data terbit'}
             </p>
             <p className="mt-1 text-[10px] text-slate-400">
-              Lokal: {anggota.length} baris SLS/RT
+              Lokal: {anggota.length} baris anggota
             </p>
           </div>
 
@@ -132,7 +132,7 @@ export function AdminAnggota() {
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
             <AdminStat label="Kecamatan" value={result.report.counts.kecamatan} />
             <AdminStat label="Desa" value={result.report.counts.desa} />
-            <AdminStat label="SLS/RT" value={result.report.counts.sls} />
+            <AdminStat label="Baris" value={result.report.counts.baris} />
             <AdminStat label="Pengawas" value={result.report.counts.pengawas} />
             <AdminStat label="Petugas" value={result.report.counts.petugas} />
           </div>

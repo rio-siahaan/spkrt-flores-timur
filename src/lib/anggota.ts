@@ -9,7 +9,8 @@ export interface AnggotaParseReport {
   counts: {
     kecamatan: number;
     desa: number;
-    sls: number;
+    /** Jumlah baris data (pengawas/petugas) yang valid. */
+    baris: number;
     pengawas: number;
     petugas: number;
   };
@@ -26,6 +27,8 @@ export interface AnggotaParseResult {
 const HEADER_ALIASES = {
   kecamatan: ['Kecamatan', 'Kec.'],
   desa: ['Desa', 'Kelurahan', 'Desa/Kelurahan'],
+  // Kolom SLS/RT sudah dihapus dari template; tetap dikenali agar file lama
+  // masih bisa diunggah (nilainya disimpan tapi tidak ditampilkan lagi).
   sls: ['SLS/RT', 'SLS', 'RT', 'SLS / RT'],
   namaPengawas: ['Nama Pengawas', 'Pengawas'],
   hpPengawas: ['HP Pengawas', 'No HP Pengawas', 'Nomor HP Pengawas', 'Telepon Pengawas'],
@@ -107,7 +110,6 @@ export function parseAnggotaWorkbook(workbook: any): AnggotaParseResult {
   const missing: string[] = [];
   if (!cKec) missing.push('Kecamatan');
   if (!cDesa) missing.push('Desa');
-  if (!cSls) missing.push('SLS/RT');
   if (!cNamPeng) missing.push('Nama Pengawas');
   if (!cNamPet) missing.push('Nama Petugas');
   if (missing.length) {
@@ -120,7 +122,6 @@ export function parseAnggotaWorkbook(workbook: any): AnggotaParseResult {
   const invalidPhones: AnggotaParseReport['invalidPhones'] = [];
   const kecamatan = new Set<string>();
   const desa = new Set<string>();
-  const sls = new Set<string>();
   const pengawas = new Set<string>();
   const petugas = new Set<string>();
 
@@ -130,16 +131,17 @@ export function parseAnggotaWorkbook(workbook: any): AnggotaParseResult {
     const row = worksheet.getRow(r);
     const kec = get(row, cKec);
     const des = get(row, cDesa);
+    // Kolom SLS/RT opsional (file lama); file baru tanpa kolom itu → kosong.
     const s = get(row, cSls);
     const nap = get(row, cNamPeng);
     const hpp = get(row, cHpPeng);
     const npt = get(row, cNamPet);
     const hpt = get(row, cHpPet);
 
-    if (!kec && !des && !s && !nap && !npt) continue;
+    if (!kec && !des && !nap && !npt) continue;
 
-    if (!kec || !des || !s) {
-      errors.push(`Baris ${r}: Kecamatan, Desa, dan SLS/RT wajib diisi.`);
+    if (!kec || !des) {
+      errors.push(`Baris ${r}: Kecamatan dan desa wajib diisi.`);
       continue;
     }
 
@@ -168,7 +170,6 @@ export function parseAnggotaWorkbook(workbook: any): AnggotaParseResult {
     rows.push([kec, des, s, nap, hpPeng, npt, hpPet]);
     kecamatan.add(kec);
     desa.add(`${kec}||${des}`);
-    sls.add(`${kec}||${des}||${s}`);
     if (nap) pengawas.add(nap);
     if (npt) petugas.add(npt);
   }
@@ -183,7 +184,7 @@ export function parseAnggotaWorkbook(workbook: any): AnggotaParseResult {
       counts: {
         kecamatan: kecamatan.size,
         desa: desa.size,
-        sls: sls.size,
+        baris: rows.length,
         pengawas: pengawas.size,
         petugas: petugas.size,
       },
@@ -208,37 +209,29 @@ export async function parseAnggotaArrayBuffer(
 export interface AnggotaIndex {
   kecamatan: string[];
   desaByKecamatan: Record<string, string[]>;
-  slsByKecamatanDesa: Record<string, string[]>;
-  totalSl: number;
+  /** Jumlah desa unik (kecamatan + desa). */
+  totalDesa: number;
 }
 
 export function buildAnggotaIndex(rows: AnggotaRow[]): AnggotaIndex {
   const kecSet = new Set<string>();
   const desaMap = new Map<string, Set<string>>();
-  const slsMap = new Map<string, Set<string>>();
-  const slsAll = new Set<string>();
+  const desaAll = new Set<string>();
 
-  for (const [kec, des, s] of rows) {
+  for (const [kec, des] of rows) {
     kecSet.add(kec);
     if (!desaMap.has(kec)) desaMap.set(kec, new Set());
     desaMap.get(kec)!.add(des);
-    const key = `${kec}||${des}`;
-    if (!slsMap.has(key)) slsMap.set(key, new Set());
-    slsMap.get(key)!.add(s);
-    slsAll.add(key + '||' + s);
+    desaAll.add(`${kec}||${des}`);
   }
 
   const desaByKecamatan: Record<string, string[]> = {};
   for (const [kec, set] of desaMap) desaByKecamatan[kec] = [...set].sort((a, b) => a.localeCompare(b, 'id'));
 
-  const slsByKecamatanDesa: Record<string, string[]> = {};
-  for (const [key, set] of slsMap) slsByKecamatanDesa[key] = [...set].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
-
   return {
     kecamatan: [...kecSet].sort((a, b) => a.localeCompare(b, 'id')),
     desaByKecamatan,
-    slsByKecamatanDesa,
-    totalSl: slsAll.size,
+    totalDesa: desaAll.size,
   };
 }
 

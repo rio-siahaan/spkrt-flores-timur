@@ -265,7 +265,7 @@ export default function PengaturanPage() {
             [
               'Anggota',
               meta.anggota_versi || (anggota.length ? 'lokal' : '—'),
-              `${anggota.length} baris SLS/RT`,
+              `${anggota.length} baris anggota`,
             ],
             [
               'Konversi',

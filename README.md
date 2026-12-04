@@ -16,7 +16,7 @@ dari IndexedDB, antarmuka berbahasa Indonesia, dan layout mobile-first 360 px.
 | **Cari Kode** | Kotak cari global sampai tingkat kualitas (menampilkan jalur kelompok → subkelompok → kelas → komoditas), atau telusuri hierarki dengan panah kembali. Ketuk kartu untuk menyalin kode lengkap 10 digit (bawaan) atau kode kualitas 3 digit. |
 | **Cocokkan Massal** | Tempel hingga 300 nama, pisahkan dengan baris baru/koma/titik koma/titik. Hasil berstatus **Cocok**, **Perlu dicek**, atau **Tidak cocok**, lengkap dengan rekomendasi dan jalur komoditas. Bisa disalin ke Excel atau diunduh sebagai `.xlsx`. |
 | **Konversi** | Kalkulator satuan standar + kartu konversi yang disetujui admin. Petugas dapat mengusulkan konversi baru; usulan disimpan di outbox saat offline. |
-| **Anggota** | Cari pengawas/petugas berdasarkan kecamatan, desa, atau SLS/RT, lalu hubungi lewat WhatsApp. |
+| **Anggota** | Daftar pengawas & petugas **dikelompokkan per desa** (bisa difilter kecamatan/desa), lengkap dengan tombol WhatsApp. |
 | **Pengaturan** | Tema terang/gelap/sistem, preferensi salin kode, info versi data, sinkronisasi manual, pasang PWA, dan hapus cache. |
 | **Admin** | Halaman `/admin` (login Supabase) untuk mempublikasikan master, data anggota, konversi, dan satuan standar. |
 
@@ -164,9 +164,11 @@ Aplikasi petugas akan mengunduh hanya bagian yang berubah saat online.
 
 Sheet bernama `Anggota` (atau sheet pertama dengan header cocok), kolom:
 
-| Kecamatan | Desa | SLS/RT | Nama Pengawas | HP Pengawas | Nama Petugas | HP Petugas |
-|---|---|---|---|---|---|---|
+| Kecamatan | Desa | Nama Pengawas | HP Pengawas | Nama Petugas | HP Petugas |
+|---|---|---|---|---|---|
 
+Kolom **SLS/RT sudah dihapus** — data dikelompokkan per desa. File lama yang
+masih memuat kolom SLS/RT tetap bisa diunggah (kolomnya diabaikan).
 Nomor HP boleh `08…`, `8…`, atau `62…`; akan dinormalisasi ke format `62…`.
 Unduh template langsung dari halaman Admin → Anggota.
 

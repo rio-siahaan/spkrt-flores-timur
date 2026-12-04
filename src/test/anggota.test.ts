@@ -1,37 +1,40 @@
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
-import { parseAnggotaWorkbook } from '../lib/anggota';
+import { buildAnggotaIndex, parseAnggotaWorkbook } from '../lib/anggota';
+import type { AnggotaRow } from '../lib/types';
 
-const HEADER = [
-  'Kecamatan',
-  'Desa',
-  'SLS/RT',
-  'Nama Pengawas',
-  'HP Pengawas',
-  'Nama Petugas',
-  'HP Petugas',
-];
+/** Format baru: tanpa kolom SLS/RT (pengelompokan per desa). */
+const HEADER_BARU = ['Kecamatan', 'Desa', 'Nama Pengawas', 'HP Pengawas', 'Nama Petugas', 'HP Petugas'];
 
-async function workbookAnggota(baris: (string | null)[][]): Promise<ExcelJS.Workbook> {
+/** Format lama (sebelum penghapusan SLS/RT) — tetap harus terbaca. */
+const HEADER_LAMA = ['Kecamatan', 'Desa', 'SLS/RT', 'Nama Pengawas', 'HP Pengawas', 'Nama Petugas', 'HP Petugas'];
+
+async function workbookAnggota(
+  baris: (string | null)[][],
+  header: string[] = HEADER_BARU,
+): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Anggota');
-  sheet.addRow(HEADER);
+  sheet.addRow(header);
   for (const row of baris) sheet.addRow(row);
   return workbook;
 }
 
 describe('parser anggota', () => {
-  it('HP kosong disimpan sebagai null, bukan error', async () => {
+  it('format baru tanpa SLS/RT terbaca; HP kosong disimpan sebagai null', async () => {
     const workbook = await workbookAnggota([
-      ['Adonara Barat', 'Waiwadan', '001/001', 'Yohanes', null, 'Maria', '081234567890'],
-      ['Adonara Barat', 'Waiwadan', '001/002', 'Petrus', '081298765432', null, null],
+      ['Adonara Barat', 'Waiwadan', 'Yohanes', null, 'Maria', '081234567890'],
+      ['Adonara Barat', 'Waiwadan', 'Petrus', '081298765432', null, null],
     ]);
     const result = parseAnggotaWorkbook(workbook);
 
     expect(result.report.errors).toEqual([]);
     expect(result.rows).toHaveLength(2);
+    expect(result.report.counts.baris).toBe(2);
 
-    // HP pengawas kosong → null; HP petugas terisi → ternormalisasi 62…
+    // Bentuk baris tetap 7 slot; HP pengawas (slot 4) kosong → null;
+    // HP petugas (slot 6) terisi → ternormalisasi 62…
+    expect(result.rows[0][3]).toBe('Yohanes');
     expect(result.rows[0][4]).toBeNull();
     expect(result.rows[0][6]).toBe('6281234567890');
 
@@ -44,9 +47,51 @@ describe('parser anggota', () => {
     expect(result.report.warnings.some((text) => text.includes('Maria'))).toBe(false);
   });
 
+  it('file lama yang masih memuat kolom SLS/RT tetap terbaca', async () => {
+    const workbook = await workbookAnggota(
+      [['Adonara Barat', 'Waiwadan', '001/001', 'Yohanes', '081298765432', 'Maria', '']],
+      HEADER_LAMA,
+    );
+    const result = parseAnggotaWorkbook(workbook);
+
+    expect(result.report.errors).toEqual([]);
+    expect(result.rows).toHaveLength(1);
+    // Nilai SLS lama tersimpan di slot lama tapi tidak lagi dihitung/ditampilkan.
+    expect(result.rows[0][2]).toBe('001/001');
+    expect(result.report.counts.baris).toBe(1);
+    expect(result.rows[0][6]).toBeNull();
+  });
+
+  it('sheet tanpa header Kecamatan/Desa ditolak dengan pesan jelas', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Anggota');
+    sheet.addRow(['Nama Pengawas', 'Nama Petugas']);
+    sheet.addRow(['Yohanes', 'Maria']);
+    expect(() => parseAnggotaWorkbook(workbook)).toThrow(/Kecamatan dan Desa/);
+  });
+
+  it('header ada tapi kolom wajib hilang → daftar kolom yang kurang', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Anggota');
+    sheet.addRow(['Kecamatan', 'Desa', 'Nama Pengawas']);
+    sheet.addRow(['Adonara Barat', 'Waiwadan', 'Yohanes']);
+    expect(() => parseAnggotaWorkbook(workbook)).toThrow(/Nama Petugas/);
+  });
+
+  it('baris tanpa kecamatan/desa masuk errors dan tidak diterbitkan', async () => {
+    const workbook = await workbookAnggota([
+      ['', '', 'Yohanes', null, 'Maria', null],
+      ['Adonara Barat', 'Waiwadan', 'Petrus', null, 'Maria', null],
+    ]);
+    const result = parseAnggotaWorkbook(workbook);
+
+    expect(result.report.errors.some((text) => text.includes('Kecamatan dan desa wajib'))).toBe(true);
+    expect(result.rows).toHaveLength(1);
+  });
+
   it('nomor HP tidak valid masuk invalidPhones dan tidak memblokir', async () => {
     const workbook = await workbookAnggota([
-      ['Adonara Barat', 'Waiwadan', '001/001', 'Yohanes', 'bukan-nomor', 'Maria', ''],
+      ['Adonara Barat', 'Waiwadan', 'Yohanes', 'bukan-nomor', 'Maria', ''],
     ]);
     const result = parseAnggotaWorkbook(workbook);
 
@@ -54,5 +99,21 @@ describe('parser anggota', () => {
     expect(result.report.invalidPhones).toHaveLength(1);
     expect(result.report.invalidPhones[0].nama).toBe('Yohanes');
     expect(result.rows[0][6]).toBeNull();
+  });
+});
+
+describe('indeks anggota', () => {
+  const rows: AnggotaRow[] = [
+    ['Adonara Barat', 'Waiwadan', '', 'Yohanes', null, 'Maria', null],
+    ['Adonara Barat', 'Waiwadan', '', 'Petrus', null, 'Maria', null],
+    ['Adonara Barat', 'Sarae', '', 'Yohanes', null, 'Andi', null],
+    ['Klungkung', 'Batursari', '', 'Dewi', null, 'Rudi', null],
+  ];
+
+  it('menghitung desa unik dan mengelompokkan per kecamatan', () => {
+    const index = buildAnggotaIndex(rows);
+    expect(index.totalDesa).toBe(3);
+    expect(index.kecamatan).toEqual(['Adonara Barat', 'Klungkung']);
+    expect(index.desaByKecamatan['Adonara Barat']).toEqual(['Sarae', 'Waiwadan']);
   });
 });

@@ -129,10 +129,10 @@ export async function downloadTemplateAnggota(): Promise<void> {
   const ExcelJS = await loadExcelJs();
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Anggota');
+  // Tanpa kolom SLS/RT — pengelompokan sekarang per desa.
   const headers = [
     'Kecamatan',
     'Desa',
-    'SLS/RT',
     'Nama Pengawas',
     'HP Pengawas',
     'Nama Petugas',
@@ -141,16 +141,16 @@ export async function downloadTemplateAnggota(): Promise<void> {
   sheet.addRow(headers);
   styleHeader(sheet.getRow(1));
   const contoh: string[][] = [
-    ['Adonara Barat', 'Waiwadan', '001/001', 'Yohanes Beda', '081234567890', 'Maria L. Kewa', '081298765432'],
-    ['Adonara Barat', 'Waiwadan', '001/002', 'Yohanes Beda', '081234567890', 'Petrus Sina', '081212345678'],
+    ['Adonara Barat', 'Waiwadan', 'Yohanes Beda', '081234567890', 'Maria L. Kewa', '081298765432'],
+    ['Adonara Barat', 'Waiwadan', 'Yohanes Beda', '081234567890', 'Petrus Sina', '081212345678'],
   ];
   for (const row of contoh) {
     const added = sheet.addRow(row);
-    setTextCell(added, 5, row[4]);
-    setTextCell(added, 7, row[6]);
+    // Semua kolom berteks agar nomor HP (diawali 0) tidak berubah angka.
+    for (let i = 1; i <= headers.length; i++) setTextCell(added, i, row[i - 1]);
   }
   sheet.columns = headers.map((_header, index) => ({
-    width: [22, 24, 14, 26, 18, 26, 18][index],
+    width: [22, 24, 26, 18, 26, 18][index],
   }));
 
   const buffer = await workbook.xlsx.writeBuffer();

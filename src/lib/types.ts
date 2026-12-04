@@ -29,7 +29,9 @@ export interface SatuanStandar {
 }
 
 /** [Kecamatan, Desa, SLS/RT, Nama Pengawas, HP Pengawas, Nama Petugas, HP Petugas]
- *  HP pengawas/petugas boleh `null` (belum diisi, bisa ditambahkan kemudian). */
+ *  HP pengawas/petugas boleh `null` (belum diisi, bisa ditambahkan kemudian).
+ *  Slot SLS/RT (indeks 2) sudah tidak dipakai tampilan — selalu diisi string
+ *  (kosong untuk file baru); disimpan agar data lama tetap terbaca. */
 export type AnggotaRow = [string, string, string, string, string | null, string, string | null];
 
 export interface Settings {
@@ -65,7 +67,7 @@ export interface MyProposal extends Omit<Konversi, 'status'> {
 export interface AnggotaSummary {
   kecamatan: string[];
   desaByKecamatan: Record<string, string[]>;
-  totalSl: number;
+  totalDesa: number;
 }
 
 /** Kualitas yang disimpan pengguna sebagai favorit (tersimpan lokal di IndexedDB). */
